@@ -17,6 +17,8 @@ node_modules/
 src/aliases*.js
 !src/aliases.stub.js
 test-results/
+# Checks against real users' sheets (npm run test:local). Real names.
+test/local/
 playwright-report/
 
 # Personal Claude Code overrides; .claude/settings.json (the shared hook) is tracked.

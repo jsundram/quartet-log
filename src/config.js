@@ -1,6 +1,8 @@
 // @ts-check
 // Global configuration constants
 
+import { partFromInstrument } from './dataProcessor.js';
+
 // BEGIN is computed from data - first day of month containing earliest data point
 /** @type {Date|null} */
 let _begin = null;
@@ -59,7 +61,9 @@ export function getPartColor(part) {
         VA2: '--color-part-va2',
         VC: '--color-part-vc',
     };
-    const token = part ? tokens[part] : undefined;
+    // A part the table doesn't name exactly ("C1" in a cellist's sheet) takes
+    // its instrument's color, read the way an Others? annotation is read.
+    const token = part ? (tokens[part] ?? tokens[partFromInstrument(part)]) : undefined;
     return token ? getCssColor(token) : getCssColor('--color-part-fallback');
 }
 

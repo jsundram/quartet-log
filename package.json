@@ -13,6 +13,7 @@
         "pretypecheck": "node scripts/ensure_aliases.mjs",
         "typecheck": "tsc --noEmit",
         "test:e2e": "playwright test",
+        "test:local": "NODE_USE_ENV_PROXY=1 node --test test/local/",
         "audit": "./scripts/audit_all.sh",
         "overlap": "node scripts/claudemd_overlap.mjs",
         "attribution": "node scripts/ensure_aliases.mjs && node scripts/attribution.mjs"
@@ -23,7 +24,7 @@
     },
     "devDependencies": {
         "@eslint/js": "^9.39.5",
-        "@playwright/test": "^1.64.1",
+        "@playwright/test": "^1.65.1",
         "@types/node": "^26.2.0",
         "esbuild": "0.28.1",
         "eslint": "^9.39.5",

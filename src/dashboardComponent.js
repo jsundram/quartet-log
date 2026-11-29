@@ -22,7 +22,7 @@ const TOP_N = 20;
 // Gap between a ranked row's name and its bar; also the slice of the left
 // margin the name can't use.
 const NAME_GAP = 8;
-const PARTS = ['V1', 'V2', 'VA'];
+const PARTS = ['V1', 'V2', 'VA', 'VC'];
 
 // Dimension registry. Selection state lives in this.state.selections[key];
 // `matches(row, selectedValue)` returns true if the row should pass the
@@ -253,7 +253,7 @@ export class DashboardComponent {
             .on('click', (event, d) => this.toggle('part', d.part));
 
         merged.select('text')
-            // Light cyan V1 needs dark text; V2/VA are dark enough for white.
+            // Light cyan V1 needs dark text; the others are dark enough for white.
             .attr('fill', d => d.part === 'V1' ? textDark : textLight)
             .attr('font-size', s.partFont)
             .attr('font-weight', 'bold')
@@ -277,7 +277,7 @@ export class DashboardComponent {
         const rows = this.filteredRows('composer');
         const counts = d3.rollup(rows, v => v.length, d => d.composer);
         // Per-composer parts breakdown so the bar stacks by the user's own
-        // part (V1/V2/VA) for that composer, mirroring the musician chart.
+        // part (V1/V2/VA/VC) for that composer, mirroring the musician chart.
         const breakdown = computePartBreakdownPerComposer(rows);
         const data = Array.from(counts, ([name, count]) => ({
             name,
