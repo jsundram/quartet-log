@@ -24,16 +24,19 @@ export function showNoData() {
 // could not be persisted (localStorage quota): the NEXT launch will boot
 // from an older cache, so say so instead of silently styling it as fresh.
 // `offline` means a background refresh failed: what's on screen is the last
-// successful fetch, which may be behind the sheet.
+// successful fetch, which may be behind the sheet. `sheetError` says the
+// sheet itself is why, so the line says what to fix rather than "Offline?".
 //
 // Only those two failure states get the error color. Serving from cache is
 // NORMAL operation (cache-first boot paints from it on every launch), so it
 // renders in the regular status color, not styled as an error.
-export function showFreshness({ timestamp, source, cacheWriteFailed = false, offline = false, lastSessionTimestamp, formatTimeSince }) {
+export function showFreshness({ timestamp, source, cacheWriteFailed = false, offline = false, sheetError = null, lastSessionTimestamp, formatTimeSince }) {
     const lastSession = formatTimeSince(lastSessionTimestamp);
 
     let updateText;
-    if (offline) {
+    if (sheetError) {
+        updateText = `Couldn't refresh: ${sheetError.message} — showing data from ${formatTimeSince(timestamp)}`;
+    } else if (offline) {
         updateText = `Offline? Couldn't refresh — showing data from ${formatTimeSince(timestamp)}`;
     } else if (source === 'cache') {
         updateText = `Data Loaded from cache. Age: ${formatTimeSince(timestamp).replace("ago", "old")}`;

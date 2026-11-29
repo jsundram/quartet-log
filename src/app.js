@@ -2,7 +2,7 @@ import * as d3 from "d3";
 import { COMPOSERS, ALL_TAB, DEFAULT_COMPOSER, loadWorkCatalog } from './catalog.js';
 import { setBegin, invalidateColorCache } from './config.js';
 import { DataService } from './dataService.js';
-import { extractUniquePlayers } from './dataProcessor.js';
+import { extractUniquePlayers, SheetError } from './dataProcessor.js';
 import { filterRows } from './filterEngine.js';
 import { NavigationComponent } from './navigationComponent.js';
 import { TabComponent } from './tabComponent.js';
@@ -260,7 +260,10 @@ export class App {
             // Surface the failure instead of leaving the status line claiming
             // the data was "updated N minutes ago": show an offline/stale
             // indicator anchored to the last successful fetch.
-            this.updateDataStatus(this._lastFetchAt, 'cache', { offline: true });
+            this.updateDataStatus(this._lastFetchAt, 'cache', {
+                offline: true,
+                sheetError: e instanceof SheetError ? e : null,
+            });
             return;
         }
         this._lastFetchAt = result.timestamp;
@@ -327,12 +330,12 @@ export class App {
         setInterval(() => this._maybeRefresh(), FOREGROUND_POLL_MS);
     }
 
-    updateDataStatus(timestamp, source, { cacheWriteFailed = false, offline = false } = {}) {
+    updateDataStatus(timestamp, source, { cacheWriteFailed = false, offline = false, sheetError = null } = {}) {
         // Empty dataset: showNoData already owns the status line, and the
         // last-session read below would have nothing to show.
         if (!this.data?.length) return;
         statusBar.showFreshness({
-            timestamp, source, cacheWriteFailed, offline,
+            timestamp, source, cacheWriteFailed, offline, sheetError,
             lastSessionTimestamp: this.data[this.data.length - 1].timestamp,
             formatTimeSince: (t) => this.dataService.formatTimeSince(t),
         });

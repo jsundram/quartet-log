@@ -29,6 +29,7 @@ import {
     prepareRows,
     fillForward,
     processRow,
+    SheetError,
     parseWork,
     extractUniquePlayers,
     checkPlayersMatch,
@@ -1382,6 +1383,8 @@ describe('processRow', () => {
         delete renamed['Which Part'];
         renamed['Part'] = 'V1';
         assert.throws(() => processRow(renamed), /missing expected column.*Which Part/);
+        // The status line tells this apart from a network failure by type.
+        assert.throws(() => processRow(renamed), SheetError);
     });
 });
 

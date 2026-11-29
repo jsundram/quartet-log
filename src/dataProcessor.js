@@ -827,6 +827,13 @@ export function prepareRows(rows) {
 // The Others column is handled separately: the live sheet's header is
 // "Others?", but exports written before the header fix (csvFormat.js) used
 // "Others" — accept either spelling so old exports still re-ingest.
+// A failure in the sheet's own shape, as opposed to the network. A refresh
+// that fails this way will fail the same way every time until someone edits
+// the sheet, so the status line names it instead of guessing "offline".
+export class SheetError extends Error {
+    name = 'SheetError';
+}
+
 const REQUIRED_COLUMNS = [
     'Timestamp', 'Composer', 'Work Title', 'Which Part',
     'Player 1', 'Player 2', 'Player 3', 'Location', 'Comments',
@@ -841,7 +848,7 @@ export function processRow(d) {
     const others = d["Others?"] ?? d["Others"];
     if (others === undefined) missing.push('Others?');
     if (missing.length) {
-        throw new Error(`Row is missing expected column(s): ${missing.join(', ')}`);
+        throw new SheetError(`the sheet is missing expected column(s): ${missing.join(', ')}`);
     }
     // The guard above proved every column read below is present; narrow the
     // types for tsc (it can't see through the REQUIRED_COLUMNS loop).

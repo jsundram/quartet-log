@@ -1980,3 +1980,24 @@ test.describe("a cellist's sheet", () => {
         }
     });
 });
+
+test.describe('a refresh that fails', () => {
+    // beforeEach booted from FIXTURE_CSV, so a saved copy is on screen and
+    // every case below is the background refresh over it.
+
+    test('because of the sheet names the problem, not "offline"', async ({ page }) => {
+        await page.route('https://docs.google.com/**', route => route.fulfill({
+            contentType: 'text/csv', body: FIXTURE_CSV.replace(',Location,', ',Place,'),
+        }));
+        await page.reload();
+        await expect(page.locator('#update')).toContainText(
+            "Couldn't refresh: the sheet is missing expected column(s): Location");
+        await expect(page.locator('#update')).not.toContainText('Offline?');
+    });
+
+    test('because of the network still says "offline"', async ({ page }) => {
+        await page.route('https://docs.google.com/**', route => route.abort());
+        await page.reload();
+        await expect(page.locator('#update')).toContainText("Offline? Couldn't refresh");
+    });
+});
