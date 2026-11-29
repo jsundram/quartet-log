@@ -260,17 +260,19 @@ export function peopleKeysFor(d) {
 
 // Maps a raw "Which Part" value to one of the three dashboard part buckets.
 // V1 / V2 stay as-is; anything starting with "VA" (VA, VA1, VA2, ...) folds
-// to "VA"; anything else is excluded (returns null). Kept local to the
+// to "VA"; a cellist's parts (C1, C2, VC, ...) fold to "VC"; anything else is
+// excluded (returns null). Kept local to the
 // dashboard so it doesn't perturb the global part filter / processRow
 // semantics elsewhere.
 /**
  * @param {string|null} part
- * @returns {'V1'|'V2'|'VA'|null}
+ * @returns {'V1'|'V2'|'VA'|'VC'|null}
  */
 export function normalizeDashboardPart(part) {
     if (!part) return null;
     if (part === 'V1' || part === 'V2') return part;
     if (part.startsWith('VA')) return 'VA';
+    if (CELLO_INSTRUMENT.test(normalizeInstrument(part))) return 'VC';
     return null;
 }
 
@@ -653,20 +655,20 @@ export function computePartBreakdownPerMusician(rows) {
 }
 
 // For every composer, count how many pieces the user played in each part
-// (V1/V2/VA via normalizeDashboardPart; anything else buckets to OTHER).
+// (V1/V2/VA/VC via normalizeDashboardPart; anything else buckets to OTHER).
 // The returned breakdown vectors sum to the composer's total piece count,
 // so the dashboard's Top Composers bar can stack by the user's own part.
 /**
  * @param {Row[]} rows
- * @returns {Map<string, Record<'V1'|'V2'|'VA'|'OTHER', number>>}
+ * @returns {Map<string, Record<'V1'|'V2'|'VA'|'VC'|'OTHER', number>>}
  */
 export function computePartBreakdownPerComposer(rows) {
-    /** @type {Map<string, Record<'V1'|'V2'|'VA'|'OTHER', number>>} */
+    /** @type {Map<string, Record<'V1'|'V2'|'VA'|'VC'|'OTHER', number>>} */
     const result = new Map();
     rows.forEach(d => {
         let parts = result.get(d.composer);
         if (!parts) {
-            parts = { V1: 0, V2: 0, VA: 0, OTHER: 0 };
+            parts = { V1: 0, V2: 0, VA: 0, VC: 0, OTHER: 0 };
             result.set(d.composer, parts);
         }
         const part = normalizeDashboardPart(d.part);

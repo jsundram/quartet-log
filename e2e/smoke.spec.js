@@ -1960,11 +1960,9 @@ test.describe("a cellist's sheet", () => {
         await expect(page.locator('#update')).toContainText(/Data updated/);
     });
 
-    test('her plays are cello blue, not the unknown-part grey', async ({ page }) => {
-        const squares = page.locator('#Haydn .play-square');
-        await expect(squares).toHaveCount(2);
-        // Resolve the token through the page, so a palette change doesn't
-        // break the test and a fallback-grey square can't pass it.
+    // Resolve the token through the page, so a palette change doesn't break
+    // these tests and a fallback-grey mark can't pass them.
+    const celloBlue = async page => {
         const resolve = token => page.evaluate(t => {
             const probe = document.createElement('div');
             probe.style.backgroundColor = `var(${t})`;
@@ -1975,8 +1973,30 @@ test.describe("a cellist's sheet", () => {
         }, token);
         const cello = await resolve('--color-part-vc');
         expect(cello).not.toBe(await resolve('--color-part-fallback'));
+        return cello;
+    };
+
+    test('her plays are cello blue, not the unknown-part grey', async ({ page }) => {
+        const squares = page.locator('#Haydn .play-square');
+        await expect(squares).toHaveCount(2);
+        const cello = await celloBlue(page);
         for (const square of await squares.all()) {
             await expect(square).toHaveCSS('background-color', cello);
+        }
+    });
+
+    test('her dashboard parts and composers are cello blue', async ({ page }) => {
+        await page.evaluate(() => { window.location.hash = '#dashboard'; });
+        const cello = await celloBlue(page);
+        // "Parts played" has one non-empty segment, and it's cello.
+        const partSegments = page.locator('#dashboardPartBar rect:not([width="0"])');
+        await expect(partSegments).toHaveCount(1);
+        await expect(partSegments).toHaveCSS('fill', cello);
+        // Her Haydn and Brahms bars, every segment of each.
+        const composerSegments = page.locator('#dashboardComposerChart rect.ranked-segment');
+        await expect(composerSegments).toHaveCount(2);
+        for (const segment of await composerSegments.all()) {
+            await expect(segment).toHaveCSS('fill', cello);
         }
     });
 });

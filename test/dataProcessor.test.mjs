@@ -581,8 +581,14 @@ describe('normalizeDashboardPart', () => {
         assert.equal(normalizeDashboardPart(''), null);
         assert.equal(normalizeDashboardPart(null), null);
         assert.equal(normalizeDashboardPart(undefined), null);
-        assert.equal(normalizeDashboardPart('VC'), null);
         assert.equal(normalizeDashboardPart('piano'), null);
+        assert.equal(normalizeDashboardPart('V3'), null);
+    });
+
+    it("folds a cellist's parts into VC", () => {
+        for (const part of ['VC', 'C', 'C1', 'C2', 'VC2']) {
+            assert.equal(normalizeDashboardPart(part), 'VC', part);
+        }
     });
 });
 
@@ -1004,19 +1010,20 @@ describe('computePartBreakdownPerComposer', () => {
             r('Beethoven', 'VA'),
         ];
         const breakdown = computePartBreakdownPerComposer(rows);
-        assert.deepEqual(breakdown.get('Haydn'),     { V1: 2, V2: 1, VA: 0, OTHER: 0 });
-        assert.deepEqual(breakdown.get('Beethoven'), { V1: 0, V2: 0, VA: 1, OTHER: 0 });
+        assert.deepEqual(breakdown.get('Haydn'),     { V1: 2, V2: 1, VA: 0, VC: 0, OTHER: 0 });
+        assert.deepEqual(breakdown.get('Beethoven'), { V1: 0, V2: 0, VA: 1, VC: 0, OTHER: 0 });
     });
 
-    it('folds VA1/VA2 into VA and non-canonical parts into OTHER', () => {
+    it('folds VA1/VA2 into VA, cello parts into VC, and the rest into OTHER', () => {
         const rows = [
             r('Mozart', 'VA1'),
             r('Mozart', 'VA2'),
-            r('Mozart', 'VC'),  // not an upper part → OTHER
+            r('Mozart', 'C1'),
+            r('Mozart', 'piano'),
             r('Mozart', ''),    // missing → OTHER
         ];
         const breakdown = computePartBreakdownPerComposer(rows);
-        assert.deepEqual(breakdown.get('Mozart'), { V1: 0, V2: 0, VA: 2, OTHER: 2 });
+        assert.deepEqual(breakdown.get('Mozart'), { V1: 0, V2: 0, VA: 2, VC: 1, OTHER: 2 });
     });
 
     it('sums to the composer piece count', () => {
@@ -1026,7 +1033,7 @@ describe('computePartBreakdownPerComposer', () => {
             r('Haydn', 'VA'),
             r('Haydn', 'VC'),
         ];
-        const b = breakdown => breakdown.V1 + breakdown.V2 + breakdown.VA + breakdown.OTHER;
+        const b = breakdown => breakdown.V1 + breakdown.V2 + breakdown.VA + breakdown.VC + breakdown.OTHER;
         assert.equal(b(computePartBreakdownPerComposer(rows).get('Haydn')), 4);
     });
 });
