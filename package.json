@@ -13,6 +13,7 @@
         "pretypecheck": "node scripts/ensure_aliases.mjs",
         "typecheck": "tsc --noEmit",
         "test:e2e": "playwright test",
+        "test:local": "NODE_USE_ENV_PROXY=1 node --test test/local/",
         "audit": "./scripts/audit_all.sh",
         "overlap": "node scripts/claudemd_overlap.mjs",
         "attribution": "node scripts/ensure_aliases.mjs && node scripts/attribution.mjs"

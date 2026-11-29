@@ -19,6 +19,7 @@ npm test                      # node:test over test/*.mjs, no external deps
 npm run lint                  # eslint flat config
 npm run typecheck             # tsc --noEmit over // @ts-check'd files
 npm run test:e2e              # Playwright; build with ./build.sh --prod first
+npm run test:local            # gitignored checks against real users' sheets
 npm run audit                 # data-quality audits (see scripts/CLAUDE.md)
 npm run attribution           # just the decaying findings
 npm run overlap               # score this file's claims against source comments
