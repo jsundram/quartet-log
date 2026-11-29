@@ -1939,3 +1939,44 @@ test.describe('log form', () => {
         await expect(page.locator('#logSubmit')).toBeEnabled();
     });
 });
+
+test.describe("a cellist's sheet", () => {
+    // Shaped like a real user's sheet, names replaced: her columns are in a
+    // different order (Location added last, after Comments), her parts are C1
+    // and C2, and her Others? cells carry nicknames in curly quotes. The app
+    // reads columns by name, so none of that may matter.
+    const CELLIST_CSV = [
+        'Timestamp,Composer,Work Title,Which Part,Player 1,Player 2,Player 3,Others?,Comments,Location',
+        `${day(9, '19:00:00')},Haydn,20#2,C1,Alice,Bob,Carol,,,`,
+        `${day(8, '19:00:00')},Haydn,50#4,C2,Alice,Bob,Carol,Dave “Pops” Hart (c1),,`,
+        `${day(7, '19:00:00')},Brahms,"String Sextet No. 1 in B-Flat Major, Op. 18",C1,Alice,Bob,Carol,"Dave (va2), Erin (c2)",mvt. 1 & 3,Home`,
+    ].join('\n');
+
+    test.beforeEach(async ({ page }) => {
+        await page.route('https://docs.google.com/**', route => route.fulfill({
+            contentType: 'text/csv', body: CELLIST_CSV,
+        }));
+        await page.reload();
+        await expect(page.locator('#update')).toContainText(/Data updated/);
+    });
+
+    test('her plays are cello blue, not the unknown-part grey', async ({ page }) => {
+        const squares = page.locator('#Haydn .play-square');
+        await expect(squares).toHaveCount(2);
+        // Resolve the token through the page, so a palette change doesn't
+        // break the test and a fallback-grey square can't pass it.
+        const resolve = token => page.evaluate(t => {
+            const probe = document.createElement('div');
+            probe.style.backgroundColor = `var(${t})`;
+            document.body.append(probe);
+            const color = getComputedStyle(probe).backgroundColor;
+            probe.remove();
+            return color;
+        }, token);
+        const cello = await resolve('--color-part-vc');
+        expect(cello).not.toBe(await resolve('--color-part-fallback'));
+        for (const square of await squares.all()) {
+            await expect(square).toHaveCSS('background-color', cello);
+        }
+    });
+});
