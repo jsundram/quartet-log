@@ -147,6 +147,13 @@ export class NavigationComponent {
                 return;
             }
 
+            // Temporary: opens the band test inside the installed app, where
+            // the status bar reads as it does for the app itself.
+            if (view === "band-test") {
+                window.location.href = "./band-test.html";
+                return;
+            }
+
             if (IN_PAGE_VIEWS.has(view)) {
                 const targetHash = `#${view}`;
                 if (window.location.hash === targetHash) return; // already there
