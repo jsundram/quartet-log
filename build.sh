@@ -70,7 +70,7 @@ copy_assets() {
     cp static/css/viz.css "$DEPLOY/"
     cp static/data/all_works.json "$DEPLOY/"
     cp static/data/haydn_peters.json "$DEPLOY/"
-    cp static/band-test.html "$DEPLOY/"
+    cp static/band-test.html static/band-test.webmanifest "$DEPLOY/"
 
     # Favicon files (including manifest)
     cp -r static/favicon/* "$DEPLOY/"

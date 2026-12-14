@@ -2,20 +2,25 @@
 <html lang="en">
 <head>
     <!-- Temporary: finds the smallest band that stops iOS blurring the top of
-         an installed web app. No manifest on purpose, so Add to Home Screen
-         opens this page, not the app's start_url. Same viewport and status
-         bar settings as index.html. -->
+         an installed web app. Same head settings as index.html. Its own
+         manifest, so it installs the way the app does but opens this page:
+         without one, iOS installed it on a path that reported a shorter
+         status bar than the app sees. -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=.75, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Band test">
-    <meta name="theme-color" content="#111111">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+    <link rel="manifest" href="./band-test.webmanifest">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
     <title>Band test</title>
     <style>
         html, body {
             margin: 0;
+            height: 100%;
             background: #111111;
             color: #eeeeee;
             font-family: Times, serif;
@@ -98,7 +103,8 @@
         probe.remove();
         document.getElementById('status').textContent =
             `Band: ${px === 'none' ? 'none' : px + 'px past the status bar'} · ` +
-            `status bar ${Math.round(inset)}px · ${standalone ? 'home-screen app' : 'NOT the home-screen app'}`;
+            `status bar ${Math.round(inset)}px · ${standalone ? 'home-screen app' : 'NOT the home-screen app'} · ` +
+            `zoom ${(window.visualViewport?.scale ?? 0).toFixed(2)}, ${document.documentElement.clientWidth}px wide`;
 
         const sizes = document.getElementById('sizes');
         for (const s of SIZES) {
