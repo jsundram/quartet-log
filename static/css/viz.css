@@ -615,6 +615,11 @@ h1 {
 
 .tooltip {
     position: absolute;
+    /* tooltip.js places the top-left corner and scales against a zoom. */
+    transform-origin: 0 0;
+    /* Without it, a box placed near the page's right edge narrows to the
+       room left there, which a zoomed-in view often leaves very little of. */
+    width: max-content;
     background: var(--color-bg-primary);
     border: 1px solid var(--color-text-emphasis);
     padding: 5px;

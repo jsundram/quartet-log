@@ -75,37 +75,49 @@ test('calendar view renders the year grid', async ({ page }) => {
 test.describe('on a phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-    test('a calendar day tapped while pinch-zoomed shows its pieces on screen', async ({ page }) => {
+    test('a calendar day tapped while pinch-zoomed shows its pieces on screen, full size', async ({ page }) => {
         // Zoomed in, the visible part of the page is a small window into it.
         // The tooltip was fitted to the whole page instead, so it landed
         // off to the side of that window and the tap seemed to do nothing.
+        // Fitting it to the window's few CSS pixels then made it readable
+        // only as a narrow column of wrapped text.
         await page.evaluate(() => { window.location.hash = '#calendar'; });
         await expect(page.locator('#calendar svg rect').first()).toBeAttached();
-        // A synthesized pinch gesture doesn't zoom on the Linux CI runner, so
-        // set the zoom directly, then pan the zoomed view onto a played day.
         const cdp = await page.context().newCDPSession(page);
+        const tooltip = page.locator('#tooltip');
+        const tapPlayedDay = async () => {
+            const tap = await page.evaluate(() => {
+                const rect = [...document.querySelectorAll('#calendar svg rect')]
+                    .find(n => n.__data__?.value > 0);
+                rect.scrollIntoView({ block: 'center', inline: 'center' });
+                const b = rect.getBoundingClientRect();
+                // Touch coordinates are relative to the visible window.
+                return {
+                    x: b.x + b.width / 2 - visualViewport.offsetLeft,
+                    y: b.y + b.height / 2 - visualViewport.offsetTop,
+                };
+            });
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tap.x, y: tap.y }] });
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            await expect(tooltip).toContainText(/Haydn|Mozart|Beethoven/);
+            // On-screen size, in the units of the page fully zoomed out.
+            return tooltip.evaluate(node => {
+                const zoom = document.documentElement.clientWidth / visualViewport.width;
+                const b = node.getBoundingClientRect();
+                return { width: b.width * zoom, height: b.height * zoom };
+            });
+        };
+
+        const unzoomed = await tapPlayedDay();
+        await tooltip.locator('.tooltip-close').click();
+        await expect(tooltip).toBeHidden();
+
+        // A synthesized pinch gesture doesn't zoom on the Linux CI runner, so
+        // set the zoom directly; tapPlayedDay pans the zoomed view to the day.
         await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 3 });
         await page.waitForFunction(() => visualViewport.scale > 2);
-        const tap = await page.evaluate(() => {
-            const rect = [...document.querySelectorAll('#calendar svg rect')]
-                .find(n => n.__data__?.value > 0);
-            rect.scrollIntoView({ block: 'center', inline: 'center' });
-            const b = rect.getBoundingClientRect();
-            // Touch coordinates are relative to the visible window.
-            return {
-                x: b.x + b.width / 2 - visualViewport.offsetLeft,
-                y: b.y + b.height / 2 - visualViewport.offsetTop,
-                offsetLeft: visualViewport.offsetLeft,
-            };
-        });
-        // Panned off the page's left edge, so a tooltip fitted to the
-        // unzoomed page would land outside the visible window.
-        expect(tap.offsetLeft).toBeGreaterThan(0);
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tap.x, y: tap.y }] });
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        const zoomed = await tapPlayedDay();
 
-        const tooltip = page.locator('#tooltip');
-        await expect(tooltip).toContainText(/Haydn|Mozart|Beethoven/);
         const { box, view } = await tooltip.evaluate(node => ({
             box: node.getBoundingClientRect().toJSON(),
             view: {
@@ -114,10 +126,16 @@ test.describe('on a phone', () => {
                 bottom: visualViewport.offsetTop + visualViewport.height,
             },
         }));
+        // Panned off the page's left edge, so a tooltip fitted to the
+        // unzoomed page would land outside the visible window.
+        expect(view.left).toBeGreaterThan(0);
         expect(box.left).toBeGreaterThanOrEqual(view.left);
         expect(box.top).toBeGreaterThanOrEqual(view.top);
         expect(box.right).toBeLessThanOrEqual(view.right);
         expect(box.bottom).toBeLessThanOrEqual(view.bottom);
+        // Looks the same as it does unzoomed.
+        expect(zoomed.width).toBeCloseTo(unzoomed.width, 0);
+        expect(zoomed.height).toBeCloseTo(unzoomed.height, 0);
     });
 });
 

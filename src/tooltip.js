@@ -95,22 +95,30 @@ class Tooltip {
         const view = vv
             ? { left: vv.pageLeft, top: vv.pageTop, width: vv.width, height: vv.height }
             : { left: window.scrollX, top: window.scrollY, width: window.innerWidth, height: window.innerHeight };
+        // Lay the tooltip out at its unzoomed size and shrink it by the zoom,
+        // so it reads the same at any zoom. Fitting it to the zoomed view's
+        // few CSS pixels instead wrapped it into an unreadable column. Zoom
+        // is measured from fully zoomed out, not from scale 1: the viewport
+        // meta's initial-scale is below 1.
+        const zoom = Math.max(1, document.documentElement.clientWidth / view.width);
+        const screen = { width: view.width * zoom, height: view.height * zoom };
         const div = this._div()
             .html(`<span class="tooltip-close">&times;</span>${html}`)
             .style('display', 'block')
             .style('--tooltip-max-width', maxWidth)
-            .style('--view-width', view.width + 'px')
-            .style('--view-height', view.height + 'px');
+            .style('--view-width', screen.width + 'px')
+            .style('--view-height', screen.height + 'px')
+            .style('transform', zoom > 1 ? `scale(${1 / zoom})` : null);
         div.select('.tooltip-close').on('click', () => this.hide());
 
-        const rect = div.node().getBoundingClientRect();
+        const node = div.node();
         const { left, top } = clampToViewport({
-            x: event.pageX - view.left, y: event.pageY - view.top,
-            width: rect.width, height: rect.height,
-            vw: view.width, vh: view.height,
+            x: (event.pageX - view.left) * zoom, y: (event.pageY - view.top) * zoom,
+            width: node.offsetWidth, height: node.offsetHeight,
+            vw: screen.width, vh: screen.height,
         });
-        div.style('left', (left + view.left) + 'px')
-            .style('top', (top + view.top) + 'px');
+        div.style('left', (view.left + left / zoom) + 'px')
+            .style('top', (view.top + top / zoom) + 'px');
     }
 
     hide() {
