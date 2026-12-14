@@ -193,6 +193,21 @@
             top: 0;
             left: 0;
         }
+        /* Inside the installed app these pages need the same band as
+           index.html, or iOS 26+ blurs their top: see #top-edge in viz.css. */
+        #top-edge { display: none; }
+        @media (display-mode: standalone) {
+            #top-edge {
+                display: block;
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 6px;
+                background-color: var(--color-canvas-default);
+                z-index: 999;
+            }
+        }
         .hamburger-menu {
             cursor: pointer;
             padding: 8px;
@@ -279,6 +294,7 @@
 </head>
 
 <body class="markdown-body">
+<div id="top-edge" aria-hidden="true"></div>
 <div id="menu">
     <div class="hamburger-menu">
         <div class="bar"></div>
