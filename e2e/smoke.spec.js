@@ -72,6 +72,51 @@ test('calendar view renders the year grid', async ({ page }) => {
     expect(await page.locator('#calendar svg rect').count()).toBeGreaterThan(300);
 });
 
+test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    test('a calendar day tapped while pinch-zoomed shows its pieces on screen', async ({ page }) => {
+        // Zoomed in, the visible part of the page is a small window into it.
+        // The tooltip was fitted to the whole page instead, so it landed
+        // off to the side of that window and the tap seemed to do nothing.
+        await page.evaluate(() => { window.location.hash = '#calendar'; });
+        const cell = await page.evaluate(() => {
+            const rect = [...document.querySelectorAll('#calendar svg rect')]
+                .find(n => n.__data__?.value > 0);
+            rect.scrollIntoView({ block: 'center', inline: 'center' });
+            const b = rect.getBoundingClientRect();
+            return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+        });
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Input.synthesizePinchGesture', {
+            x: cell.x, y: cell.y, scaleFactor: 3, gestureSourceType: 'touch',
+        });
+        // Touch coordinates are relative to the visible window.
+        const tap = await page.evaluate(({ x, y }) => ({
+            scale: visualViewport.scale,
+            x: x - visualViewport.offsetLeft, y: y - visualViewport.offsetTop,
+        }), cell);
+        expect(tap.scale).toBeGreaterThan(2);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tap.x, y: tap.y }] });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+
+        const tooltip = page.locator('#tooltip');
+        await expect(tooltip).toContainText(/Haydn|Mozart|Beethoven/);
+        const { box, view } = await tooltip.evaluate(node => ({
+            box: node.getBoundingClientRect().toJSON(),
+            view: {
+                left: visualViewport.offsetLeft, top: visualViewport.offsetTop,
+                right: visualViewport.offsetLeft + visualViewport.width,
+                bottom: visualViewport.offsetTop + visualViewport.height,
+            },
+        }));
+        expect(box.left).toBeGreaterThanOrEqual(view.left);
+        expect(box.top).toBeGreaterThanOrEqual(view.top);
+        expect(box.right).toBeLessThanOrEqual(view.right);
+        expect(box.bottom).toBeLessThanOrEqual(view.bottom);
+    });
+});
+
 test('dashboard view renders KPI tiles and charts', async ({ page }) => {
     await page.evaluate(() => { window.location.hash = '#dashboard'; });
     await expect(page.locator('#dashboard')).toBeVisible();

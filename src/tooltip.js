@@ -85,25 +85,32 @@ class Tooltip {
 
     // `html` is the tooltip BODY — the close button is prepended here, once,
     // instead of by every caller. maxWidth: stat tooltips cap at 320px; the
-    // wide ones (day/work tables) pass null to clear the inline cap and let
-    // the CSS viewport clamp govern.
+    // wide ones (day/work tables) pass null and take the CSS default.
     show(event, html, { maxWidth = null } = {}) {
         this._installDismiss();
+        // The visible part of the page, which a pinch-zoom shrinks and moves.
+        // innerWidth, 100vw and clientX all describe the unzoomed page, so
+        // fitting to them put a zoomed-in phone's tooltip off-screen.
+        const vv = window.visualViewport;
+        const view = vv
+            ? { left: vv.pageLeft, top: vv.pageTop, width: vv.width, height: vv.height }
+            : { left: window.scrollX, top: window.scrollY, width: window.innerWidth, height: window.innerHeight };
         const div = this._div()
             .html(`<span class="tooltip-close">&times;</span>${html}`)
             .style('display', 'block')
-            .style('max-width', maxWidth);
+            .style('--tooltip-max-width', maxWidth)
+            .style('--view-width', view.width + 'px')
+            .style('--view-height', view.height + 'px');
         div.select('.tooltip-close').on('click', () => this.hide());
 
         const rect = div.node().getBoundingClientRect();
         const { left, top } = clampToViewport({
-            x: event.clientX, y: event.clientY,
+            x: event.pageX - view.left, y: event.pageY - view.top,
             width: rect.width, height: rect.height,
-            vw: window.innerWidth, vh: window.innerHeight,
+            vw: view.width, vh: view.height,
         });
-        // Client coords → page coords for the absolute positioning.
-        div.style('left', (left + window.scrollX) + 'px')
-            .style('top', (top + window.scrollY) + 'px');
+        div.style('left', (left + view.left) + 'px')
+            .style('top', (top + view.top) + 'px');
     }
 
     hide() {

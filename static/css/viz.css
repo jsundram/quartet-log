@@ -605,11 +605,11 @@ h1 {
     /* Above the network's fullscreen overlay (z-index 1000) so tooltips
        stay visible when interacting with the lightbox. */
     z-index: 1001;
-    /* Never wider or taller than the viewport (matters on phones — the
-       calendar day tooltip holds a full session table). positionTooltip()
-       clamps placement; these clamp the box itself, scrolling if needed. */
-    max-width: min(480px, calc(100vw - 20px));
-    max-height: min(70vh, 520px);
+    /* Never wider or taller than the visible area (matters on phones — the
+       calendar day tooltip holds a full session table). tooltip.js sets the
+       --view-* sizes, because 100vw/100vh ignore a pinch-zoom. */
+    max-width: min(var(--tooltip-max-width, 480px), calc(var(--view-width, 100vw) - 20px));
+    max-height: min(calc(var(--view-height, 100vh) * 0.7), 520px);
     overflow-y: auto;
     box-sizing: border-box;
 }
