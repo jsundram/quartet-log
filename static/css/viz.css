@@ -190,7 +190,8 @@ body {
 /* An installed app on iOS 26+ blurs the top of the page, reaching below the
    status bar, unless something solid is pinned there. A strip that stopped
    only at the status bar's edge, drawn as body::before, still blurred; one
-   reaching 12px past the top of the content did not.
+   reaching 12px past the top of the content did not. 9px is what the page
+   can give without moving (see body's padding-top).
    https://quran-app.online/en/blog/ios-status-bar-blur */
 :root {
     --top-edge: 0px;
@@ -200,7 +201,7 @@ body {
 }
 @media (display-mode: standalone) {
     :root {
-        --top-edge: 12px;
+        --top-edge: 9px;
     }
     #top-edge {
         display: block;
