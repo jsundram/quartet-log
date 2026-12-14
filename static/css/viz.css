@@ -177,13 +177,30 @@ body, html {
    so we have to lay out around the status bar, home indicator, and (in
    landscape) the side notches. body padding handles in-flow content;
    absolute/fixed chrome (#menu, fullscreen overlay) handles its own insets
-   since absolute positioning ignores body padding. iOS 26 also blurs whatever
-   sits under the status bar, so the top inset is what keeps the title legible. */
+   since absolute positioning ignores body padding. */
 body {
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
+}
+/* An installed app on iOS 26+ blurs the top of the page, reaching below the
+   status bar, unless something solid is pinned there. A pinned strip at least
+   12px tall stopped it; 1px didn't. Covering the status bar clears 12px on
+   every device that has one, so nothing moves down to make room.
+   https://quran-app.online/en/blog/ios-status-bar-blur */
+@media (display-mode: standalone) {
+    body::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: env(safe-area-inset-top);
+        background-color: var(--color-bg-primary);
+        /* Under #menu and the fullscreen overlays (1000). */
+        z-index: 999;
+    }
 }
 h1 {
     margin-top: 5px;
