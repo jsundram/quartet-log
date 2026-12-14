@@ -179,20 +179,24 @@ body, html {
    absolute/fixed chrome (#menu, fullscreen overlay) handles its own insets
    since absolute positioning ignores body padding. */
 body {
-    /* The band may cover the blank space above the view titles' letters:
-       h1's 5px margin plus ~5px inside the line (24px Times on a phone; more
-       on wider screens). 9px keeps a pixel to spare. */
-    padding-top: calc(env(safe-area-inset-top) + max(0px, var(--top-edge) - 9px));
+    /* The band may cover the blank space above the view titles' letters
+       (see #top-edge), so the page moves only for a band taller than that. */
+    padding-top: calc(env(safe-area-inset-top) + max(0px, var(--top-edge) - 7px));
     padding-bottom: env(safe-area-inset-bottom);
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
 }
-/* An installed app on iOS 26+ blurs the top of the page, reaching below the
-   status bar, unless something solid is pinned there. A strip that stopped
-   only at the status bar's edge, drawn as body::before, still blurred; one
-   reaching 12px past the top of the content did not. 9px is what the page
-   can give without moving (see body's padding-top).
-   https://quran-app.online/en/blog/ios-status-bar-blur */
+/* An installed app on iOS 26+ blurs the top of the page unless WebKit finds a
+   solid, full-width fixed element 4px below the top centre; then it paints
+   the status bar in that element's colour instead. In iOS 27.2 simulators
+   (iPhone and iPad), 5px past the top worked and 4px did not; 6px also
+   covers the row WebKit samples for the colour, and stays clear of the view
+   titles' letters, which start about 7.5px down at phone size.
+   - It must be in the HTML, there from the first frame: iPad decides early
+     and keeps the blur if the first frames had no band.
+   - Nothing fixed may sit over the top centre above it (z-index).
+   - It cannot help an install made with black-translucent (index.html).
+   https://github.com/rexdotsh/ios-pwa-top-blur has WebKit's rules. */
 :root {
     --top-edge: 0px;
 }
@@ -201,7 +205,7 @@ body {
 }
 @media (display-mode: standalone) {
     :root {
-        --top-edge: 9px;
+        --top-edge: 6px;
     }
     #top-edge {
         display: block;
