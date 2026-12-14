@@ -15,12 +15,13 @@
 
     <!-- PWA standalone hints. The site.webmanifest already declares
          display:standalone for Android Chrome; these mirror it for iOS Safari,
-         which doesn't read the manifest for that flag. black-translucent lets
-         the page paint under the status bar; the theme-color metas below pick
-         the actual status bar shade per light/dark mode. -->
+         which doesn't read the manifest for that flag. Not black-translucent:
+         on iOS 26+ an app installed with it keeps a blurred top edge that
+         nothing on the page can clear (see #top-edge in viz.css). iOS reads
+         this tag only when the icon is added. -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Quartet Log">
 
     <!-- Link-preview metadata. og:* is read by iMessage, Slack, Discord,
