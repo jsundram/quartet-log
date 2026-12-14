@@ -80,23 +80,27 @@ test.describe('on a phone', () => {
         // The tooltip was fitted to the whole page instead, so it landed
         // off to the side of that window and the tap seemed to do nothing.
         await page.evaluate(() => { window.location.hash = '#calendar'; });
-        const cell = await page.evaluate(() => {
+        await expect(page.locator('#calendar svg rect').first()).toBeAttached();
+        // A synthesized pinch gesture doesn't zoom on the Linux CI runner, so
+        // set the zoom directly, then pan the zoomed view onto a played day.
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 3 });
+        await page.waitForFunction(() => visualViewport.scale > 2);
+        const tap = await page.evaluate(() => {
             const rect = [...document.querySelectorAll('#calendar svg rect')]
                 .find(n => n.__data__?.value > 0);
             rect.scrollIntoView({ block: 'center', inline: 'center' });
             const b = rect.getBoundingClientRect();
-            return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+            // Touch coordinates are relative to the visible window.
+            return {
+                x: b.x + b.width / 2 - visualViewport.offsetLeft,
+                y: b.y + b.height / 2 - visualViewport.offsetTop,
+                offsetLeft: visualViewport.offsetLeft,
+            };
         });
-        const cdp = await page.context().newCDPSession(page);
-        await cdp.send('Input.synthesizePinchGesture', {
-            x: cell.x, y: cell.y, scaleFactor: 3, gestureSourceType: 'touch',
-        });
-        // Touch coordinates are relative to the visible window.
-        const tap = await page.evaluate(({ x, y }) => ({
-            scale: visualViewport.scale,
-            x: x - visualViewport.offsetLeft, y: y - visualViewport.offsetTop,
-        }), cell);
-        expect(tap.scale).toBeGreaterThan(2);
+        // Panned off the page's left edge, so a tooltip fitted to the
+        // unzoomed page would land outside the visible window.
+        expect(tap.offsetLeft).toBeGreaterThan(0);
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tap.x, y: tap.y }] });
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 

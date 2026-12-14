@@ -127,7 +127,12 @@ class Tooltip {
             this.show(event, html, { maxWidth });
         };
         selection.style('cursor', 'pointer').on('mouseenter.tooltip', show);
-        if (hideOnLeave) selection.on('mouseleave.tooltip', () => this.hide());
+        if (hideOnLeave) selection.on('mouseleave.tooltip', (event) => {
+            // On a small or zoomed screen the tooltip can only fit over the
+            // trigger, and appearing under the pointer counts as leaving.
+            if (this._div().node().contains(event.relatedTarget)) return;
+            this.hide();
+        });
         if (click) selection.on('click.tooltip', show);
     }
 }
