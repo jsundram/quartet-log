@@ -179,7 +179,10 @@ body, html {
    absolute/fixed chrome (#menu, fullscreen overlay) handles its own insets
    since absolute positioning ignores body padding. */
 body {
-    padding-top: calc(env(safe-area-inset-top) + var(--top-edge));
+    /* The band may cover the blank space above the view titles' letters:
+       h1's 5px margin plus ~5px inside the line (24px Times on a phone; more
+       on wider screens). 9px keeps a pixel to spare. */
+    padding-top: calc(env(safe-area-inset-top) + max(0px, var(--top-edge) - 9px));
     padding-bottom: env(safe-area-inset-bottom);
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
@@ -222,7 +225,8 @@ h1 {
     /* Keep the menu clear of the Dynamic Island / status bar (top inset) and
        the landscape side notch (left inset) when running standalone with
        viewport-fit=cover. Both fall back to 0 in normal mobile Safari. */
-    top: calc(env(safe-area-inset-top) + var(--top-edge));
+    /* The button's box starts 2px down, which the band may cover. */
+    top: calc(env(safe-area-inset-top) + max(0px, var(--top-edge) - 2px));
     left: env(safe-area-inset-left);
     padding: 10px;
     z-index: 1000;
