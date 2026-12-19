@@ -286,7 +286,7 @@ export function droppedOthers({ written }, big, quartets) {
 }
 
 /** @param {Row} row */
-const isPartial = row => (row.work.title ?? '').includes(':');
+const isPartial = row => row.work.incomplete;
 
 /**
  * The name tables are no longer read here: the session-window section reads

@@ -263,7 +263,7 @@ export function getDisplayLabel(tabName, workTitle) {
     const entry = /** @type {Record<string, string[]>[]} */ (loadedCatalog()[tabName]);
     const works = entry.find(obj => Object.keys(obj)[0] === composer)?.[composer];
     if (works?.length !== 1) return workTitle;
-    return Number.isNaN(parseWork(works[0]).catalog) ? composer : workTitle;
+    return Number.isNaN(parseWork(works[0], composer).catalog) ? composer : workTitle;
 }
 
 /**

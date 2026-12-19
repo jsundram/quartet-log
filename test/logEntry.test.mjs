@@ -1300,6 +1300,22 @@ test('last played is the newest earlier row of the same piece, in any part', () 
     assert.equal(lastPlayed(byWork, 'Haydn', ''), null);
 });
 
+test('last played finds a Haydn piece logged by its Hoboken number', () => {
+    const rows = [
+        row({ composer: 'Haydn', timestamp: new Date('2026-04-05T19:00'),
+            work: { title: 'Piano Trio XV:10' }, part: 'VC' }),
+    ];
+    const byWork = lastPlayedByWork(rows, new Date('2026-11-22T19:00'));
+    assert.equal(lastPlayed(byWork, 'Haydn', 'Piano Trio XV:10')?.part, 'VC');
+    assert.equal(lastPlayed(byWork, 'Haydn', 'Piano Trio XV:10:II')?.part, 'VC');
+});
+
+test('warnings leave a Haydn Hoboken number alone but flag its movements', () => {
+    assert.deepEqual(warnings(blankEntry({ composer: 'Haydn', title: 'XV:10' })), []);
+    assert.equal(warnings(blankEntry({ composer: 'Haydn', title: 'XV:10:II' })).length, 1);
+    assert.equal(warnings(blankEntry({ composer: 'Mozart', title: 'XV:10' })).length, 1);
+});
+
 test('last played reads as a date, an age and everyone who was there', () => {
     const now = new Date('2026-11-22T21:00');
     const last = row({

@@ -31,6 +31,7 @@ import {
     processRow,
     SheetError,
     parseWork,
+    wholeTitle,
     extractUniquePlayers,
     checkPlayersMatch,
     PLAYER_DROPDOWN_MAX_ENTRIES,
@@ -1397,31 +1398,31 @@ describe('processRow', () => {
 
 describe('parseWork', () => {
     it('parses "catalog#number" titles', () => {
-        assert.deepEqual(parseWork('76#2'),
+        assert.deepEqual(parseWork('76#2', 'Haydn'),
             { title: '76#2', incomplete: false, catalog: 76, number: 2 });
     });
 
     it('parses a bare catalog number with no #', () => {
-        assert.deepEqual(parseWork('20'),
+        assert.deepEqual(parseWork('20', 'Haydn'),
             { title: '20', incomplete: false, catalog: 20, number: null });
     });
 
     it('flags partial movements (":" in the title) as incomplete', () => {
-        const w = parseWork('76#2:I');
+        const w = parseWork('76#2:I', 'Haydn');
         assert.equal(w.incomplete, true);
         assert.equal(w.catalog, 76);
         assert.equal(w.number, 2);  // parseInt stops at the ":"
-        assert.equal(parseWork('76#2').incomplete, false);
+        assert.equal(parseWork('76#2', 'Haydn').incomplete, false);
     });
 
     it('falls back to stripping a leading letter for catalogs like K465 / D 810', () => {
-        assert.equal(parseWork('K465').catalog, 465);
-        assert.equal(parseWork('D 810').catalog, 810);
-        assert.equal(parseWork('K465').number, null);
+        assert.equal(parseWork('K465', 'Mozart').catalog, 465);
+        assert.equal(parseWork('D 810', 'Schubert').catalog, 810);
+        assert.equal(parseWork('K465', 'Mozart').number, null);
     });
 
     it('yields NaN catalog for fully non-numeric titles', () => {
-        const w = parseWork('Quartet');
+        const w = parseWork('Quartet', 'Haydn');
         assert.ok(Number.isNaN(w.catalog));
         assert.equal(w.number, null);
         assert.equal(w.incomplete, false);
@@ -1430,16 +1431,49 @@ describe('parseWork', () => {
     it('recovers the catalog via the strip-first-char fallback when it precedes #', () => {
         // "#3": nothing before the "#", so the first parse is NaN and the
         // substr(1) fallback reads the digits after it.
-        const w = parseWork('#3');
+        const w = parseWork('#3', 'Haydn');
         assert.equal(w.number, 3);
         assert.equal(w.catalog, 3);
     });
 
     it('parses quintet catalog titles (opus / K. / D. numbers)', () => {
-        assert.equal(parseWork('K174').catalog, 174);
-        assert.equal(parseWork('D956').catalog, 956);
-        assert.deepEqual(parseWork('111'),
+        assert.equal(parseWork('K174', 'Mozart').catalog, 174);
+        assert.equal(parseWork('D956', 'Schubert').catalog, 956);
+        assert.deepEqual(parseWork('111', 'Brahms'),
             { title: '111', incomplete: false, catalog: 111, number: null });
+    });
+
+    it("reads a Haydn Hoboken number's colon as part of the title, not a movement", () => {
+        for (const t of ['XVIII:3', 'String Trio V:6', 'Piano Trio XV:10', 'VIIb:1', 'XV:C1']) {
+            assert.equal(parseWork(t, 'Haydn').incomplete, false, t);
+        }
+        for (const t of ['XV:10:II', '76#2:I', '2:II+IV', 'II:III']) {
+            assert.equal(parseWork(t, 'Haydn').incomplete, true, t);
+        }
+    });
+
+    it('applies the Hoboken reading to Haydn only', () => {
+        // A Roman-numbered work by anyone else keeps its colon as a movement.
+        assert.equal(parseWork('II:3', 'Mozart').incomplete, true);
+        assert.equal(parseWork('XV:10', 'Haydn, M.').incomplete, true);
+        assert.equal(parseWork('XV:10', 'Haydn ').incomplete, false);
+        for (const t of ['K516:III', '18:1,3', 'Funf satze:2,3,4']) {
+            assert.equal(parseWork(t, 'Mozart').incomplete, true, t);
+        }
+    });
+
+    it('reads every Hoboken number in a title, not just the first', () => {
+        assert.equal(parseWork('XV:10 + XV:12', 'Haydn').incomplete, false);
+        assert.equal(parseWork('XV:10 + XV:12:II', 'Haydn').incomplete, true);
+    });
+});
+
+describe('wholeTitle', () => {
+    it('cuts at the movement colon and keeps a Hoboken one', () => {
+        assert.equal(wholeTitle('Haydn', 'Piano Trio XV:10:II'), 'Piano Trio XV:10');
+        assert.equal(wholeTitle('Haydn', 'Piano Trio XV:10'), 'Piano Trio XV:10');
+        assert.equal(wholeTitle('Haydn', '76#2: I'), '76#2');
+        assert.equal(wholeTitle('Mozart', 'II:3'), 'II');
     });
 });
 
