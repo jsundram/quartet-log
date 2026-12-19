@@ -6,7 +6,7 @@
  * @property {string} title - the raw sheet title, e.g. "76#2" or "17#2:I"
  * @property {number} catalog - opus/K./D. number; NaN when unparseable
  * @property {number|null} number - number within the opus ("#N"), or null
- * @property {boolean} incomplete - title contains ":" (partial movements)
+ * @property {boolean} incomplete - partial movements: the title has a ":" that isn't part of a Haydn Hoboken number
  */
 
 /**
@@ -771,13 +771,47 @@ export function fitText(candidates, maxWidth, measure) {
     return best;
 }
 
+// A Hoboken number has a colon of its own (XV:10, VIIb:1, XV:C1) that isn't a
+// movement marker. Only Haydn is catalogued that way, and scoping it to him
+// keeps a Roman-numbered work by anyone else ("II:3") a movement.
+const HOBOKEN = /\b[IVX]+[a-z]?:(?=(?:[A-G]|Es|As)?\d)/g;
+
+/**
+ * Where the movement part of a title starts ("76#2:I", "XV:10:II"), or -1
+ * for a whole piece.
+ * @param {string} composer @param {string} title @returns {number}
+ */
+function movementColon(composer, title) {
+    const masked = composer.trim() === 'Haydn'
+        ? title.replace(HOBOKEN, m => m.replace(':', '.'))
+        : title;
+    return masked.indexOf(':');
+}
+
+/**
+ * Whether a title names only some movements ("17#2:I", "XV:10:II").
+ * @param {string} composer @param {string} title @returns {boolean}
+ */
+export function isPartial(composer, title) {
+    return movementColon(composer, title) !== -1;
+}
+
+/**
+ * The whole piece a title belongs to: "Piano Trio XV:10:II" -> "Piano Trio XV:10".
+ * @param {string} composer @param {string} title @returns {string}
+ */
+export function wholeTitle(composer, title) {
+    const i = movementColon(composer, title);
+    return (i === -1 ? title : title.slice(0, i)).trim();
+}
+
 /**
  * @param {string} title
+ * @param {string} composer
  * @returns {Work}
  */
-export function parseWork(title) {
-    // Incompletely played works are usually noted like e.g. 17#2:I.
-    let incomplete = title.indexOf(":") != -1;
+export function parseWork(title, composer) {
+    let incomplete = isPartial(composer, title);
 
     const pound = title.indexOf('#');
     const number = pound == -1 ? null : parseInt(title.substr(pound + 1));
@@ -861,7 +895,7 @@ export function processRow(d) {
     return {
         "timestamp": new Date(r.Timestamp),
         "composer": r.Composer.trim(),
-        "work": parseWork(r["Work Title"].trim()),
+        "work": parseWork(r["Work Title"].trim(), r.Composer.trim()),
         "part": part == "VA1" ? "VA" : part,
         "player1": r["Player 1"].trim(),
         "player2": r["Player 2"].trim(),
@@ -1057,7 +1091,7 @@ export function createEmptyRow(composer, title) {
     return {
         "timestamp": null,
         "composer": composer,
-        "work": parseWork(title),
+        "work": parseWork(title, composer),
         "part": null,
         "player1": null,
         "player2": null,

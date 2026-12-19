@@ -331,5 +331,9 @@ A partial movement — anything with a `:` in the title, like `59#1: I` — show
 in *italic*, and its dot never fills. The sheet keeps the row, but the charts
 and totals leave it out, so there the dot means only that the entry was sent.
 
+One exception: for Haydn, the colon in a Hoboken number is part of the title,
+so `Piano Trio XV:10` is the whole piece. Write it in capitals with no space,
+and add a second colon for a movement: `Piano Trio XV:10:II`.
+
 No signal? The summary says so. The piece is held on the device and sent
 automatically, in the order you logged them, once you're back on a network.

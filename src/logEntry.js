@@ -9,7 +9,7 @@
 import { withInstrument } from './csvFormat.js';
 import {
     SLOT_TO_PART, stripParens, instrumentFromSlot, splitOutsideParens,
-    SESSION_WINDOW_HOURS, peopleKeysFor, refersToPrevEntry, parseWork,
+    SESSION_WINDOW_HOURS, peopleKeysFor, refersToPrevEntry, isPartial, wholeTitle,
 } from './dataProcessor.js';
 
 /** @typedef {import('./dataProcessor.js').Row} Row */
@@ -150,11 +150,11 @@ export const PARTIAL_MOVEMENT_NOTE = 'A “:” marks a partial movement — the
  */
 export function warnings(entry) {
     const out = [];
-    // processData drops titles containing ':' as partial movements, so the row
+    // processData drops partial movements (isPartial), so the row
     // reaches the sheet and then vanishes from every view in this app. That is
     // correct behaviour and a genuine surprise; say so rather than let the
     // piece look unlogged.
-    if (parseWork(entry.title).incomplete) out.push(PARTIAL_MOVEMENT_NOTE);
+    if (isPartial(entry.composer, entry.title)) out.push(PARTIAL_MOVEMENT_NOTE);
     return out;
 }
 
@@ -884,7 +884,7 @@ export function lastPlayedByWork(rows, before) {
  * @returns {Row|null}
  */
 export function lastPlayed(byWork, composer, title) {
-    const wk = workKey(composer, title.split(':')[0].trim());
+    const wk = workKey(composer, wholeTitle(composer, title));
     return (wk && byWork.get(wk)) || null;
 }
 
@@ -969,7 +969,7 @@ export function sessionPieces(rows, submissions, queued = [], now = new Date()) 
                 part: m.row.part ?? '',
                 people: peopleKeysFor(m.row),
                 landed: true,
-                partial: parseWork(m.row.work?.title ?? '').incomplete,
+                partial: isPartial(m.row.composer, m.row.work?.title ?? ''),
                 queued: false,
             });
         } else if (m.sub) {
@@ -1001,7 +1001,7 @@ export function sessionPieces(rows, submissions, queued = [], now = new Date()) 
                 ...parseOthersRows(entry.others).map(r => r.name).filter(Boolean),
             ],
             landed: false,
-            partial: parseWork(entry.title).incomplete,
+            partial: isPartial(entry.composer, entry.title),
             queued: false,
         });
     }
