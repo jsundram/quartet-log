@@ -100,6 +100,10 @@ test.describe('on a phone', () => {
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tap.x, y: tap.y }] });
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
             await expect(tooltip).toContainText(/Haydn|Mozart|Beethoven/);
+            // Still open a moment later: the hover that follows a tap is
+            // what used to close it.
+            await page.waitForTimeout(200);
+            await expect(tooltip).toBeVisible();
             // On-screen size, in the units of the page fully zoomed out.
             return tooltip.evaluate(node => {
                 const zoom = document.documentElement.clientWidth / visualViewport.width;
@@ -108,6 +112,10 @@ test.describe('on a phone', () => {
             });
         };
 
+        // A mouse cursor parked elsewhere, as on a touchscreen laptop and on
+        // the Linux CI runner: after a tap, hover returns to it, and that
+        // used to close the tooltip the tap had just opened.
+        await page.mouse.move(10, 10);
         const unzoomed = await tapPlayedDay();
         await tooltip.locator('.tooltip-close').click();
         await expect(tooltip).toBeHidden();

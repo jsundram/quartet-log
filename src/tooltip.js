@@ -38,6 +38,8 @@ class Tooltip {
     constructor() {
         this._owned = new WeakSet();
         this._dismissInstalled = false;
+        this._touchedAt = -Infinity;
+        this._shownByTap = false;
     }
 
     // Lazy: never touches the DOM at import time (modules load under Node
@@ -68,6 +70,9 @@ class Tooltip {
             if (isOwnedNode(e.target, this._owned)) return;
             this.hide();
         });
+        document.addEventListener('pointerdown', (e) => {
+            this._touchedAt = e.pointerType === 'touch' ? e.timeStamp : -Infinity;
+        }, true);
     }
 
     // Register elements as tooltip triggers for dismissal purposes only —
@@ -88,6 +93,7 @@ class Tooltip {
     // wide ones (day/work tables) pass null and take the CSS default.
     show(event, html, { maxWidth = null } = {}) {
         this._installDismiss();
+        this._shownByTap = performance.now() - this._touchedAt < 1000;
         // The visible part of the page, which a pinch-zoom shrinks and moves.
         // innerWidth, 100vw and clientX all describe the unzoomed page, so
         // fitting to them put a zoomed-in phone's tooltip off-screen.
@@ -139,6 +145,10 @@ class Tooltip {
             // On a small or zoomed screen the tooltip can only fit over the
             // trigger, and appearing under the pointer counts as leaving.
             if (this._div().node().contains(event.relatedTarget)) return;
+            // After a tap, a browser that also has a mouse cursor (a
+            // touchscreen laptop) moves hover back to that cursor, which
+            // counts as leaving. A tapped tooltip waits for a tap outside.
+            if (this._shownByTap) return;
             this.hide();
         });
         if (click) selection.on('click.tooltip', show);
