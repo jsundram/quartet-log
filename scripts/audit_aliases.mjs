@@ -19,8 +19,9 @@
 
 import {
     ANY_CLASS, baseToken, candidateIndex, candidatesFor, collectAppearances,
-    isFullName, jaccard, namesByFirst, teammateCounts,
+    isFullName, jaccard, nameShape, namesByFirst, rowPeople, teammateCounts,
 } from './lib/people.mjs';
+import { datestamp } from './audit_ensembles.mjs';
 import { loadViews, viewsHeader } from './lib/views.mjs';
 import { readNameTables, runAudit, warnIfStub } from './lib/cli.mjs';
 
@@ -440,6 +441,59 @@ export function ambiguityReport(appearances, { aliases }) {
     return lines;
 }
 
+// Lowercase words that belong inside a surname. Without them "Carol van der
+// Berg" reads as a sentence.
+const NAME_PARTICLES = new Set(['al', 'bin', 'da', 'das', 'de', 'del', 'della',
+    'den', 'der', 'des', 'di', 'do', 'dos', 'du', 'la', 'le', 'van', 'von']);
+
+/**
+ * Why a player cell reads like a note rather than a name, or [] if it doesn't.
+ *
+ * The app turns any text in a player cell into a person, so a remark typed
+ * into Others? becomes a musician (two, if it has a comma) in every people
+ * count. The grouping above can't see it: a sentence is just one more variant
+ * under its first word.
+ * @param {string} name - as rowPeople reads the cell
+ * @returns {string[]}
+ */
+export function noteSigns(name) {
+    const words = name.trim().split(/\s+/);
+    const signs = [];
+    // A "?" after the annotation ("(va2)?") hides it from the parser.
+    if (nameShape(name) === 'unparsed') signs.push('annotation not parsed');
+    if (/\d/.test(name)) signs.push('digits');
+    if (/[^\p{L}\p{M}\s.'’-]/u.test(name)) signs.push('punctuation');
+    if (words.some(w => /^\p{Ll}/u.test(w) && !NAME_PARTICLES.has(w))) {
+        signs.push('lowercase word');
+    }
+    if (words.filter(w => !NAME_PARTICLES.has(w)).length > 3) signs.push('more than 3 words');
+    return signs;
+}
+
+const SEAT_LABEL = /** @type {Record<string, string>} */ (
+    { p1: 'Player 1', p2: 'Player 2', p3: 'Player 3' });
+
+/**
+ * Player cells that read like notes. Fix each in the sheet: move the text to
+ * Comments, or drop the stray "?".
+ * @param {Row[]} rows - the WRITTEN view, so every finding is a typed cell
+ * @param {Record<string, string>} abbreviations
+ * @returns {string[]}
+ */
+export function noteReport(rows, abbreviations) {
+    const found = rows.flatMap(row => rowPeople(row, abbreviations)
+        .map(p => ({ row, p, signs: noteSigns(p.name) }))
+        .filter(f => f.signs.length));
+    const lines = ['', `=== cells that read like notes (${found.length}) ===`,
+        '(The app counts each as a person. Move the text to Comments in the sheet.)'];
+    if (!found.length) lines.push('   (none)');
+    for (const { row, p, signs } of found) {
+        lines.push(`   ${pad(datestamp(row), 10)} ${row.composer ?? ''} ${row.work?.title ?? ''}`
+            + `  [${SEAT_LABEL[p.seat] ?? 'Others?'}]  ${q(p.name)}  — ${signs.join(', ')}`);
+    }
+    return lines;
+}
+
 /**
  * The paste-ready block. Seed mappings win over proposals on conflict, since
  * the proposals are heuristic and the table is a decision someone made.
@@ -494,6 +548,7 @@ export function runAliasAudit(views, tables) {
     lines.push(...variantLines);
     lines.push(...reviewReport(groups, tables));
     lines.push(...ambiguityReport(appearances, tables));
+    lines.push(...noteReport(views.written, tables.abbreviations));
     lines.push(...proposalBlock(tables, proposals));
     return lines;
 }
