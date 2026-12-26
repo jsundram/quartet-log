@@ -37,7 +37,9 @@ export function isOwnedNode(node, owned) {
 class Tooltip {
     constructor() {
         this._owned = new WeakSet();
-        this._dismissInstalled = false;
+        this._listenersInstalled = false;
+        this._anchor = null;
+        this._scale = null;
         this._touchedAt = -Infinity;
         this._shownByTap = false;
     }
@@ -60,9 +62,9 @@ class Tooltip {
     // handlers re-show or replace the content). This is what makes every
     // tooltip — including the calendar's, which previously had no
     // tap-outside path at all — dismissible on touch.
-    _installDismiss() {
-        if (this._dismissInstalled) return;
-        this._dismissInstalled = true;
+    _installListeners() {
+        if (this._listenersInstalled) return;
+        this._listenersInstalled = true;
         document.addEventListener('click', (e) => {
             const node = this._div().node();
             if (!node || node.style.display === 'none') return;
@@ -73,13 +75,21 @@ class Tooltip {
         document.addEventListener('pointerdown', (e) => {
             this._touchedAt = e.pointerType === 'touch' ? e.timeStamp : -Infinity;
         }, true);
+        // Only a zoom: the view also resizes when a phone's toolbar hides on
+        // scroll, and re-fitting then would drag a tooltip whose trigger has
+        // scrolled away back onto the screen.
+        const vv = window.visualViewport;
+        vv?.addEventListener('resize', () => {
+            if (vv.scale === this._scale) return;
+            if (this._div().node()?.style.display === 'block') this._place();
+        });
     }
 
     // Register elements as tooltip triggers for dismissal purposes only —
     // for callers that manage their own show/hide handlers (gated mouseover
     // logic, click-toggles). Accepts a d3 selection or a single node.
     own(selectionOrNode) {
-        this._installDismiss();
+        this._installListeners();
         if (selectionOrNode instanceof Element) {
             this._owned.add(selectionOrNode);
             return;
@@ -92,8 +102,21 @@ class Tooltip {
     // instead of by every caller. maxWidth: stat tooltips cap at 320px; the
     // wide ones (day/work tables) pass null and take the CSS default.
     show(event, html, { maxWidth = null } = {}) {
-        this._installDismiss();
+        this._installListeners();
         this._shownByTap = performance.now() - this._touchedAt < 1000;
+        this._anchor = { x: event.pageX, y: event.pageY };
+        const div = this._div()
+            .html(`<span class="tooltip-close">&times;</span>${html}`)
+            .style('display', 'block')
+            .style('--tooltip-max-width', maxWidth);
+        div.select('.tooltip-close').on('click', () => this.hide());
+        this._place();
+    }
+
+    // Fits the open tooltip to the current zoom. Runs again whenever the zoom
+    // changes, since a tooltip fitted to the old zoom shrinks or grows with
+    // the page: opened zoomed in and then zoomed out, it was too small to read.
+    _place() {
         // The visible part of the page, which a pinch-zoom shrinks and moves.
         // innerWidth, 100vw and clientX all describe the unzoomed page, so
         // fitting to them put a zoomed-in phone's tooltip off-screen.
@@ -107,19 +130,16 @@ class Tooltip {
         // is measured from fully zoomed out, not from scale 1: the viewport
         // meta's initial-scale is below 1.
         const zoom = Math.max(1, document.documentElement.clientWidth / view.width);
+        this._scale = vv?.scale ?? null;
         const screen = { width: view.width * zoom, height: view.height * zoom };
         const div = this._div()
-            .html(`<span class="tooltip-close">&times;</span>${html}`)
-            .style('display', 'block')
-            .style('--tooltip-max-width', maxWidth)
             .style('--view-width', screen.width + 'px')
             .style('--view-height', screen.height + 'px')
             .style('transform', zoom > 1 ? `scale(${1 / zoom})` : null);
-        div.select('.tooltip-close').on('click', () => this.hide());
 
         const node = div.node();
         const { left, top } = clampToViewport({
-            x: (event.pageX - view.left) * zoom, y: (event.pageY - view.top) * zoom,
+            x: (this._anchor.x - view.left) * zoom, y: (this._anchor.y - view.top) * zoom,
             width: node.offsetWidth, height: node.offsetHeight,
             vw: screen.width, vh: screen.height,
         });

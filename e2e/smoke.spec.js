@@ -145,6 +145,99 @@ test.describe('on a phone', () => {
         expect(zoomed.width).toBeCloseTo(unzoomed.width, 0);
         expect(zoomed.height).toBeCloseTo(unzoomed.height, 0);
     });
+
+    test('an open tooltip keeps its size and stays on screen when the zoom changes', async ({ page }) => {
+        // Fitted to the zoom only when it opened, a tooltip opened zoomed in
+        // shrank to an unreadable size, off to one side, once you zoomed out.
+        const cdp = await page.context().newCDPSession(page);
+        const tooltip = page.locator('#tooltip');
+        const square = page.locator('#Haydn .play-square').first();
+        await expect(square).toBeVisible();
+        const zoomTo = async (scale) => {
+            await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: scale });
+            await page.waitForFunction(s => Math.abs(visualViewport.scale - s) < 0.01, scale);
+        };
+        const tapSquare = async () => {
+            const tap = await square.evaluate(node => {
+                node.scrollIntoView({ block: 'center', inline: 'center' });
+                const b = node.getBoundingClientRect();
+                return {
+                    x: b.x + b.width / 2 - visualViewport.offsetLeft,
+                    y: b.y + b.height / 2 - visualViewport.offsetTop,
+                };
+            });
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tap.x, y: tap.y }] });
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            await expect(tooltip).toContainText('Haydn');
+        };
+        // On-screen size in the units of the page fully zoomed out, and
+        // whether all of it is inside the visible window.
+        const onScreen = () => tooltip.evaluate(node => {
+            const vv = visualViewport;
+            const zoom = document.documentElement.clientWidth / vv.width;
+            const b = node.getBoundingClientRect();
+            return {
+                width: b.width * zoom, height: b.height * zoom,
+                inView: b.left >= vv.offsetLeft && b.top >= vv.offsetTop
+                    && b.right <= vv.offsetLeft + vv.width && b.bottom <= vv.offsetTop + vv.height,
+            };
+        });
+
+        await page.mouse.move(10, 10);
+        const zoomedOut = await page.evaluate(() => visualViewport.scale);
+        await tapSquare();
+        const normal = await onScreen();
+        await tooltip.locator('.tooltip-close').click();
+        await expect(tooltip).toBeHidden();
+
+        // The browser reports a zoom change a frame after it happens.
+        const looksNormal = async () => {
+            const now = await onScreen();
+            return now.inView && Math.abs(now.width - normal.width) < 0.5
+                && Math.abs(now.height - normal.height) < 0.5;
+        };
+
+        await zoomTo(3);
+        await tapSquare();
+        await zoomTo(zoomedOut);
+        await expect.poll(looksNormal).toBe(true);
+
+        await zoomTo(3);
+        await expect.poll(looksNormal).toBe(true);
+    });
+
+    test('an open tooltip stays by its square when the toolbar hides on scroll', async ({ page }) => {
+        // The toolbar resizes the view without zooming it. Re-fitting the
+        // tooltip then would pull it off its square and onto the screen.
+        const tooltip = page.locator('#tooltip');
+        const square = page.locator('#Haydn .play-square').first();
+        await square.scrollIntoViewIfNeeded();
+        await square.tap();
+        await expect(tooltip).toContainText('Haydn');
+        // Where it sits on the page, which scrolling doesn't change.
+        const onPage = () => tooltip.evaluate(node => {
+            const b = node.getBoundingClientRect();
+            return { x: b.x + window.scrollX, y: b.y + window.scrollY };
+        });
+        const before = await onPage();
+        // The fixture's page is too short to scroll the square out of view.
+        await page.evaluate(() => {
+            const spacer = document.createElement('div');
+            spacer.style.height = '4000px';
+            document.body.append(spacer);
+            window.scrollBy(0, 2000);
+        });
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1500);
+        const scale = await page.evaluate(() => visualViewport.scale);
+        await page.setViewportSize({ width: 390, height: 780 });
+        await page.waitForFunction(h => visualViewport.height < h, 1100);
+        expect(await page.evaluate(() => visualViewport.scale)).toBe(scale);
+        // A fixed pause: checking that something does NOT happen.
+        await page.waitForTimeout(200);
+        const after = await onPage();
+        expect(after.x).toBeCloseTo(before.x, 0);
+        expect(after.y).toBeCloseTo(before.y, 0);
+    });
 });
 
 test('dashboard view renders KPI tiles and charts', async ({ page }) => {
