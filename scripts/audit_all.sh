@@ -128,7 +128,8 @@ printf '  %-46s %s\n' \
   "aliases keyed on an ambiguous first name" "$(count 'aliases keyed on an ambiguous first name' "$OUT/aliases.txt")"
 printf '  %-46s %s\n' \
   "aliases that are a surname's only record" "$(count 'ONLY record of a surname' "$OUT/aliases.txt") (back up src/aliases.js)" \
-  "aliases pointing at an unrelated name" "$(count 'absent and unrelated' "$OUT/aliases.txt")"
+  "aliases pointing at an unrelated name" "$(count 'absent and unrelated' "$OUT/aliases.txt")" \
+  "player cells that read like notes" "$(count 'cells that read like notes' "$OUT/aliases.txt")"
 printf '  %-46s %s\n' \
   "under-logged, ensemble stated (NEEDS MEMORY)" "$(count 'title states the ensemble' "$OUT/ensembles.txt")" \
   "piano works with nobody marked at the keyboard" "$(count 'UNANNOTATED PIANO WORKS' "$OUT/ensembles.txt")"

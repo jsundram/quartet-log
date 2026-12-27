@@ -39,7 +39,9 @@ import {
     isFullName, nameShape, namesByFirst, rowPeople,
 } from '../scripts/lib/people.mjs';
 import { warnIfStub } from '../scripts/lib/cli.mjs';
-import { ambiguityReport, groupVariants, runAliasAudit } from '../scripts/audit_aliases.mjs';
+import {
+    ambiguityReport, groupVariants, noteSigns, runAliasAudit,
+} from '../scripts/audit_aliases.mjs';
 import {
     datestamp, expectedSize, hasKeyboardAnnotation, loggedPeople, mentionsKeyboard,
 } from '../scripts/audit_ensembles.mjs';
@@ -596,6 +598,38 @@ test('a bare name with two candidates is never proposed', () => {
     assert.doesNotMatch(out, /propose 'Alice'/);
     const block = out.slice(out.indexOf('PLAYER_ALIASES proposal'));
     assert.doesNotMatch(block, /"Alice"/);
+});
+
+test('a note typed into a player cell is flagged, with the reason', () => {
+    for (const [cell, sign] of [
+        ['Played with 8 cellos', 'digits'],
+        ['Alice sounded great', 'lowercase word'],
+        ['also Alice', 'lowercase word'],
+        ['Alice Bob Carol Dexter', 'more than 3 words'],
+        ['Alice Hart?', 'punctuation'],
+        ['Alice Hart (va2)?', 'annotation not parsed'],
+    ]) assert.ok(noteSigns(cell).includes(sign), `${cell} → ${sign}`);
+});
+
+test('real names are not notes', () => {
+    for (const cell of ['Alice', 'Peter O.', "Loretta O'Sullivan", 'Mary Jane Wilson',
+        'Carol van der Berg', 'Beryl Ray-Fox', 'Zoë Ñúñez']) {
+        assert.deepEqual(noteSigns(cell), [], cell);
+    }
+});
+
+test('the notes section names each cell to fix, and the summary can count it', () => {
+    const rows = [
+        raw({ ts: '3/1/2026 10:00:00', composer: 'Mendelssohn', title: '20', p1: 'Alice',
+            others: 'Bob sounded great, Carol too' }),
+        raw({ ts: '3/2/2026 10:00:00', p1: 'Alice', p2: 'Dexter Fox?' }),
+        raw({ ts: '3/3/2026 10:00:00', p1: 'Alice', p2: 'Bob', others: 'Carol (va2)' }),
+    ];
+    const out = runAliasAudit(buildViews(rows, NO_TABLES), NO_TABLES).join('\n');
+    assert.match(out, /cells that read like notes \(3\)/);
+    assert.match(out, /Mendelssohn 20 {2}\[Others\?\] {2}'Bob sounded great'/);
+    assert.match(out, /\[Player 2\] {2}'Dexter Fox\?' {2}— punctuation/);
+    assert.doesNotMatch(out, /'Carol \(va2\)'/);
 });
 
 test('variant grouping keys on the first token', () => {
