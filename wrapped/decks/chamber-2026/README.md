@@ -29,17 +29,25 @@ Files: `deck.config.js` (this deck's choices: order, pacing, copy, exclusions, q
 `build_data.mjs` and `index.html`. The renderer, synth, player, exporter, vendored fonts and muxer, and the
 tools are shared, in `../../engine/`.
 
-## Exporting headless (`engine/tools/`)
+## Exporting headless
 
-Run from the repo root; each script's first line gives its arguments. The first is the deck.
+Run from the repo root.
 
-    node wrapped/engine/tools/export-reel.mjs chamber-2026 out/reel.mp4      # whole deck, 1080×1920 (~14 min)
-    node wrapped/engine/tools/export-reel.mjs chamber-2026 out/test.mp4 1    # first slide only: test first
-    node wrapped/engine/tools/export-slide.mjs chamber-2026 out/viola 1440 viola
-    node wrapped/engine/tools/export-all.mjs chamber-2026 out/               # Reel, stories, post, cover (~40 min)
-    wrapped/engine/tools/finish.sh out/*.mp4                                 # Opus → AAC, Apple capture dates
+    npm run wrapped -- chamber-2026 export                     # Reel, stories, post, cover → output/ (~40 min)
+    npm run wrapped -- chamber-2026 export --only reel         # just the Reel (~14 min)
+    npm run wrapped -- chamber-2026 export --slides viola      # viola's story and post files
+    npm run wrapped -- chamber-2026 export --out /tmp/x --only post --slides title   # a test, away from output/
+
+`export` renders in headless Chrome, converts the audio to AAC, stamps Apple capture dates (first slide
+newest, `BASE_TIME=2026-12-31T20:00` to fix them), and records every file in `output/manifest.json`: the
+commit, hashes of `data.js` and the config, vendor files, toolchain and each file's settings. `data`
+would rebuild `private/data.js` from the sheet, but this deck is frozen and refuses.
+
+The tools in `wrapped/engine/tools/` take the deck first; each script's first line gives its arguments.
+
     node wrapped/engine/tools/shoot.mjs chamber-2026 out/ 1920 days 4        # a PNG of a slide at t = 4 s
     node wrapped/engine/tools/audio.mjs chamber-2026 out/                    # every slide's sound as WAV, with peaks
+    wrapped/engine/tools/finish.sh out/*.mp4                                 # Opus → AAC, Apple capture dates
     python3 wrapped/engine/tools/kern_phrase.py score.krn 4                  # a kern score's first bars → a quotes/ file's notes
 
 ## What was posted

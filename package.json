@@ -16,7 +16,8 @@
         "test:local": "NODE_USE_ENV_PROXY=1 node --test test/local/",
         "audit": "./scripts/audit_all.sh",
         "overlap": "node scripts/claudemd_overlap.mjs",
-        "attribution": "node scripts/ensure_aliases.mjs && node scripts/attribution.mjs"
+        "attribution": "node scripts/ensure_aliases.mjs && node scripts/attribution.mjs",
+        "wrapped": "node wrapped/engine/wrapped.mjs"
     },
     "config": {
         "pandoc_version": "3.6.2",

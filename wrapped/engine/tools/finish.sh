@@ -3,8 +3,9 @@
 # Headless Chrome can't encode AAC, so the page falls back to Opus; Instagram wants AAC.
 # Also stamps an Apple capture date, one second apart in argument order, first file newest,
 # so a newest-first list shows them in order (Photos honours it; Instagram's picker doesn't).
+# COUNT=k numbers the first file k instead of $#, so a file redone alone keeps its place.
 set -e
-base=${BASE_TIME:-$(date +%Y-%m-%dT%H:%M)}; tz=$(date +%z); n=$#; T=$(mktemp -d "${TMPDIR:-/tmp}/finish.XXXXXX")
+base=${BASE_TIME:-$(date +%Y-%m-%dT%H:%M)}; tz=$(date +%z); n=${COUNT:-$#}; T=$(mktemp -d "${TMPDIR:-/tmp}/finish.XXXXXX")
 for f in "$@"; do
   s=$(printf %02d "$n"); n=$((n - 1))
   ffmpeg -nostdin -v error -y -i "$f" -c:v copy -c:a aac -b:a 192k \

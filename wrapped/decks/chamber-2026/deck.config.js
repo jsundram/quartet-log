@@ -8,6 +8,11 @@ globalThis.WRAPPED_CONFIG = {
     title: 'My year in chamber music',
     brand: 'Chamber Music Wrapped',
     year: 2026,
+    // Posted: private/data.js is the input the posted files were made from, so
+    // `data` won't rebuild it from the sheet, which keeps changing.
+    frozen: true,
+    // The sheet's timestamps are read in this zone, which decides days and hours.
+    timeZone: 'America/New_York',
 
     // Story order. Pieces per day and Biggest day are defined in slides.js but
     // left out, and Top composers plays as the second half of Composers.
