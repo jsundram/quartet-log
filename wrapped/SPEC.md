@@ -4,6 +4,9 @@ Turn the 2026 chamber-music deck into software that a 2027 deck, or a wrapped
 deck about something else entirely, can start from. Read `LEARNINGS.md` first; this
 spec assumes it.
 
+The migration below is done. This file now describes what was built and why, so the
+next deck starts from the decisions rather than re-deriving them.
+
 ## Goals
 
 1. **Reusable.** A new deck means new data, a new config and its own slides. The
@@ -11,173 +14,222 @@ spec assumes it.
 2. **Learnings travel with the code.** `LEARNINGS.md` is the first thing a new project
    reads. The checks below enforce the lessons that can be enforced.
 3. **Regeneratable.** One command rebuilds every output of a posted deck from frozen
-   inputs, byte-for-byte where the encoder allows.
+   inputs. Rendered frames match exactly; encoded video mostly does (see **Reproducibility**).
 
 **Not goals:** a general slide framework, a GUI editor, or server hosting. The deck
 stays one static page that opens from disk.
 
-## Where 2026 stands
-
-| Part | File | State |
-|---|---|---|
-| Renderer (WebGL, bloom, tone map, particles, boxes, sprites) | `2026/engine.js` | generic already |
-| Synth (pluck, chime, swell, whoosh, room, offline render) | `2026/sound.js` | generic, except the two quotes at the bottom |
-| Player and exporter (preview, scrub, PNG, MP4, Instagram card) | `2026/app.js` | mostly generic; the name rules are domain-specific |
-| Slides | `2026/slides.js` | domain-specific, with 2026 choices mixed in |
-| Data build | `2026/build_data.mjs` | domain-specific; takes a CSV path and a year |
-| Fonts, MP4 muxer | `2026/vendor/` | vendored, version pinned |
-| Headless export tools | `2026/tools/` | work, but were written ad hoc during the session |
-
-Rendering is deterministic: randomness comes from `ctx.seed` and hash functions, and
-`performance.now` only drives live playback. So a frozen `data.js` plus the same code
-reproduces the same frames.
-
-**Nothing in `wrapped/` is in version control.** `.gitignore` excludes the whole
-folder because `data.js` holds real names. The code exists only in Dropbox.
-
-### 2026 choices that are hard-coded
-
-All of these should move to config:
-
-- `slides.js`: `ORDER`, `PACE`, `NOT_MOST_PLAYED` (workshop and performance
-  exclusions), `CYCLE_NOTE` (the Dvořák footnote), kicker and coda text ("SPREADING
-  THE LOVE OF BOCCHERINI", "Danke."), the default background.
-- `slides.js`, outro: **"3 Haydn cycles" is a literal 3.** This is a bug; it should
-  come from `D.cycles`.
-- `sound.js`: `HOW_DO_YOU_DO` and `OP48_5`, the two score quotes.
-- `build_data.mjs`: `HOUSE`, the house violinists' first names. These are real names,
-  so they belong in private data, not code.
-
-## Target layout
+## Layout
 
 ```
 wrapped/
-  LEARNINGS.md  SPEC.md  README.md
-  engine/                 generic; tracked in git
-    engine.js  sound.js  player.js  export.js  vendor/
-    tools/                export, finish, shoot, audio, check
+  LEARNINGS.md  SPEC.md
+  README.md               the 2025 deck's notes; gitignored (see Decisions)
+  engine/                 shared; tracked
+    engine.js             renderer: WebGL, bloom, tone map, particles, boxes, sprites
+    sound.js              synth: pluck, chime, swell, whoosh, room, offline render; quote registry
+    player.js player.css  preview, scrub, the page's save buttons
+    export.js             the encoder: slides → MP4 or PNG
+    wrapped.mjs           the command (npm run wrapped)
+    vendor/               fonts (OFL) and Mediabunny (MPL-2.0), version pinned
+    tools/                check, compare, privacy, shoot, audio, finish.sh, kern_phrase.py, lib
   decks/
     chamber-2026/         one folder per deck; tracked
-      deck.config.mjs     order, pace, copy, exclusions, quotes, background, formats
-      slides.js           this deck's slides (may import shared slide types)
+      deck.config.js      order, pace, copy, exclusions, quotes, formats, holds, waivers
+      slides.js           this deck's slides, and its act roots
+      names.js            how a collaborator's name is shown
+      quotes/             one classic script per score quote
       build_data.mjs      CSV → data.js
       index.html
-      private/            gitignored: data.js, names, raw CSV snapshot
-      output/             gitignored: reel/, stories/, post/, manifest.json
+      private/            gitignored: data.js, house.json, data-raw.csv (the snapshot)
+      output/             gitignored: reel/, stories/, post/, the cover, manifest.json
+  2026/output/            gitignored: the files actually posted, left where they were
 ```
 
-Slides stay in the deck folder. See **Later, maybe: shared slide types**.
+The page loads, in order: the engine's fonts, muxer, `engine.js`, `sound.js` and
+`export.js`; the deck's `private/data.js`, `deck.config.js`, `names.js` and
+`slides.js`; then `player.js`, which loads the quotes the config names.
+
+Rendering is deterministic: randomness comes from `ctx.seed` and hash functions, and
+`performance.now` only drives live playback. A frozen `data.js` plus the same code
+reproduces the same frames, pixel for pixel.
+
+## The file:// rule
+
+The deck opens from disk, and Chrome refuses ES modules and `fetch` from `file://`.
+So everything the page reads is a classic script that sets a global:
+
+- `deck.config.js` sets `globalThis.WRAPPED_CONFIG`. Node reads the same file with
+  `await import()`, which runs it for the same side effect. (The plan said
+  `deck.config.mjs` exporting an object; the page couldn't load that.)
+- A quote is `quotes/<name>.js`, setting `Sound.quotes.<name>`, not a JSON file.
+  It can also carry comments about its source edition, which JSON can't.
 
 ## Config
 
-`deck.config.mjs` exports one object. Sketch:
+`deck.config.js`, for 2026:
 
 ```js
-export default {
-  title: 'My year in chamber music', year: 2026,
+globalThis.WRAPPED_CONFIG = {
+  title: 'My year in chamber music', brand: 'Chamber Music Wrapped', year: 2026,
+  frozen: true,                                 // posted: `data` won't rebuild data.js
+  timeZone: 'America/New_York',                 // the sheet's timestamps are read in it
   order: ['title', 'pieces', /* … */ 'outro'],
-  pace: { pieces: 7.5, days: 8 },              // seconds per slide, where it differs
-  reelLimit: 180,                               // seconds; a check fails above it
-  background: 'bright',
-  names: 'initials',                            // initials | first | full
-  copy: { 'boccherini-circle': { kicker: 'SPREADING THE LOVE OF BOCCHERINI' }, 'haydn-circle': { coda: 'Danke.' } },
-  exclude: { mostPlayed: ['Grieg', 'Dvorak', /* … */ 'Haydn 50#6'] },
+  pace: { pieces: 7.5, days: 8 /* … */ },       // seconds, where shorter than written
+  reelLimit: 180,
+  background: 'bright', names: 'initials',
+  copy: { 'boccherini-circle': { kicker: 'SPREADING THE LOVE OF BOCCHERINI', coda: 'Grazie.' }, 'haydn-circle': { coda: 'Danke.' } },
+  exclude: { mostPlayed: ['Grieg', /* … */ 'Haydn 50#6'] },
   notes: { cycles: { Dvorak: 'Dvořák: Nos. 8–14, the standard set · quartetroulette.com/dvorak' } },
-  quotes: { haydn: 'quotes/op33no5.json', boccherini: 'quotes/op48no5.json' },
+  quotes: { haydn: 'op33no5', boccherini: 'op48no5' },   // files in quotes/
   formats: { reel: 1920, stories: 1920, post: 1440 },
+  hold: { gaps: 1.2, viola: 1.7, 'haydn-circle': 0.7 },   // seconds, in story and post files
+  checks: { waive: { frame0: [/* slide ids */], lookalike: [/* slide ids */] } },
 };
 ```
 
-Quotes become data files produced by `tools/kern_phrase.py` (or a MusicXML
-equivalent), so a new deck brings its own music without editing `sound.js`.
+Still in deck code, on purpose: the act each slide belongs to, its background and its
+root note (`ACT`, `ACT_ROOT`, `ACT_OF` in `slides.js`), the composer accents, and the
+palette. They are how this deck's slides are written, not choices a year changes.
+`sound.js` plays a low fifth on `slide.root` as each slide opens, and nothing if a
+slide has no root.
+
+Quotes come from `tools/kern_phrase.py` (Humdrum kern; whatever parsed the Haydn quote's
+MusicXML isn't in `tools/`) as
+`[part, start, length, Hz]` in quarters, length 0 for a grace note, plus `beat`
+(seconds per quarter) and `soft`.
 
 ## Commands
 
-Each step is a command; `all` runs them in order. Each can be rerun on its own.
-
 ```
-npm run wrapped -- chamber-2026 data     # raw CSV → private/data.js (snapshot the CSV too)
-npm run wrapped -- chamber-2026 check    # render every slide headless; run the checks below
-npm run wrapped -- chamber-2026 export   # reel + stories + post → output/, AAC, date tags
-npm run wrapped -- chamber-2026 all
+npm run wrapped -- chamber-2026 data     # sheet → private/data-raw.csv (snapshot) → private/data.js
+npm run wrapped -- chamber-2026 check    # render every slide headless at each format; run the checks
+npm run wrapped -- chamber-2026 export   # check, then reel + stories + post + cover → output/
+npm run wrapped -- chamber-2026 all      # data (skipped when frozen), check, export
 ```
 
-`export` takes `--only reel|stories|post` and `--slides id,id` for partial reruns.
-It calls the encoder directly (never a page button) and streams files to disk.
+`data` takes `--csv`; a deck with `frozen: true` refuses it. `export` takes
+`--only reel,stories,post,cover`, `--slides id,id` (single-slide files only) and
+`--out <dir>`. It calls the encoder directly (never a page button), streams each file
+to disk 8 MB at a time, converts the audio to AAC, and stamps Apple capture dates:
+`BASE_TIME` fixes them, and each file's second is its place in the deck, so a file
+redone alone keeps its date. `export` fails on any video that isn't AAC afterwards.
+
+`tools/` takes the deck first: `shoot.mjs` (a PNG of a slide at any t), `audio.mjs`
+(each slide's WAV and peak), `compare.mjs` (a regenerated output folder against the
+posted one), `privacy.mjs`, `finish.sh`, `kern_phrase.py`.
 
 ## Reproducibility
 
-- **Freeze the inputs.** `data` copies the raw CSV into `private/` next to `data.js`.
-  A posted deck is never rebuilt from the live sheet, which keeps changing.
-- **Write a manifest.** `output/manifest.json` records, for every file: git commit,
-  hashes of `data.js` and the config, vendor versions, settings (format, names,
-  background, sound), duration, and audio codec.
-- **Regenerate** = check out that commit and run `export`. The check step compares the
-  new manifest with the old one and reports any difference.
-- **Pin the toolchain.** Playwright version in `package.json`; `ffmpeg` version noted
-  in the manifest.
+- **Freeze the inputs.** `private/data-raw.csv` is the sheet `data.js` was built
+  from; it rebuilds 2026's `data.js` byte for byte. A posted deck is marked `frozen`.
+- **The time zone is an input.** Days and hours come from timestamps read in local
+  time. `data` runs the build in the config's `timeZone`.
+- **Write a manifest.** `output/manifest.json` records the commit at the start of the
+  export (`-dirty` if `wrapped/` had changes), hashes of `data.js`, the config and the
+  vendored files, node, Playwright, Chromium and ffmpeg versions, `BASE_TIME`, and for
+  each file its slides, size, names, background, sound, hold, duration, audio codec
+  and hash.
+- **Video doesn't always repeat.** At 1080×1920, headless Chrome's H.264 encoder gave
+  identical pictures run after run: the regenerated Reel and 17 of 20 stories decode
+  pixel for pixel like the posted ones. At 1080×1440 it doesn't: two exports of the
+  same code differ by about 45 dB PSNR, 39 dB on the particle-heavy outro. Nobody has
+  found why. So compare what is deterministic:
+  - rendered frames: `shoot.mjs` PNGs are byte-identical run to run;
+  - audio: within 1 LSB of 16-bit run to run (the offline renderer's rounding);
+  - frame 0 of an export: identical, unless the posted file was re-encoded later;
+  - lengths, audio codec and capture dates: identical;
+  - the PNG cover: byte for byte.
+  `compare.mjs` reports all of these.
+- **Regenerate** = check out the manifest's commit and run `export`, then
+  `compare.mjs` against the posted files.
+- **Pin the toolchain.** Playwright in `package.json`; the rest in the manifest.
 
 ## Checks
 
-These enforce the lessons from `LEARNINGS.md` that can be enforced. `check` runs all
-of them; `export` runs them first and refuses to export on failure.
+`check` runs them at every format height; `export` runs them first and refuses on a
+failure. The thresholds were measured on the 2026 deck and live in `tools/check.mjs`.
 
-| Check | Lesson |
-|---|---|
-| No page errors on any slide, at t = 0, mid and end | basic |
-| Frame 0 differs clearly from the empty background | the first frame is the cover |
-| No two slides have near-identical frame 0 | look-alike thumbnails can't be ordered |
-| Reel length ≤ `reelLimit` | Reel limit |
-| Audio peak < 0.9 on every slide | clipping |
-| Fonts loaded are the vendored ones | fallback fonts in headless renders |
-| Exported audio is AAC | Instagram |
-| Privacy scan: no name from the private name list appears in tracked files | names never in git |
+| Check | Lesson | How |
+|---|---|---|
+| `errors` | basic | no page error or exception at t = 0, mid and end |
+| `frame0` | the first frame is the cover | ≥ 1% of the central 1080×1350 changes by more than 48/255 from the slide's own background with nothing drawn (the same `begin`/`end`, replayed). A blank slide with its footer scores 0.2%; one with a mark on it, 1.6% or more |
+| `lookalike` | look-alike thumbnails can't be ordered | frame 0s at 54×68 differ by ≥ 2/255 per channel. Two blanks on one background score under 1; a mark against a blank, 3 to 6 |
+| `reel` | Reel limit | the frames, not the nominal lengths, fit `reelLimit` |
+| `peak` | clipping | every slide's audio peak < 0.9 |
+| `fonts` | fallback fonts in headless renders | the vendored Inter and Manrope faces loaded |
+| `privacy` | names never in git | `privacy.mjs`; skipped, and says so, where there are no names to scan against |
+| AAC | Instagram | after `export`, on every video |
+
+`lookalike` misses two different pictures that read alike: the 2026 title and outro
+are both a particle "2026", and score as distinct.
+
+`checks.waive` in a config excuses named slides from a check; a look-alike pair is
+excused when both are named. It exists for a deck posted before the checks: 2026
+waives 11 slides that open blank and the two circle slides, which open identically.
+A new deck shouldn't need it.
 
 ## Privacy
 
 - Tracked: engine, slides, config, tools, docs. Untracked: `private/` and `output/`.
-- Slides refer to people only through `ctx.name(i)`, which applies the `names` setting.
-- The privacy check above runs in a pre-commit hook for `wrapped/`.
+- Slides refer to people only through `ctx.name(i)`, which the deck's `names.js`
+  answers with the page's name style.
+- `privacy.mjs` scans against the alias tables (loaded the way the audits load them)
+  plus every deck's `private/data.js` people and `house.json`. A full name matches as
+  a phrase in any case; a capitalised word of three letters or more matches alone,
+  with its case. Vendored `*.min.js` files are skipped (Mediabunny lists ID3 genres);
+  a line can carry `privacy-scan: ok`, which names nobody (2026's month list has "Jan").
+- The pre-commit hook scans the staged copy of anything staged under `wrapped/` and
+  blocks the commit on a hit. CI has no names, so the scan can't run there.
+- The scan covers `wrapped/` only. Test fixtures elsewhere use the published-list
+  names CLAUDE.md prescribes, and some of those are in the log: that's expected, and
+  screening them would be the mistake.
 
 ## Migration plan
 
-In order. Each step leaves a working deck.
+Done, one commit each, on `wrapped-refactor`:
 
-1. **Put the code in git.** Move `HOUSE` out of `build_data.mjs` into a private
-   file, and `data.js` into `private/`. Replace the `wrapped/` line in `.gitignore`
-   with the rules under **Decisions**. Run the privacy scan before the first commit.
-   *(1 hour)*
-2. **Extract the config.** Move the hard-coded choices above into
-   `deck.config.mjs`, fix the literal "3 Haydn cycles", and move the quotes into data
-   files. Exported frames should be unchanged. *(2–3 hours)*
-3. **Split engine from deck.** Move `engine.js`, `sound.js`, the generic half of
-   `app.js`, `vendor/` and `tools/` to `engine/`. *(1–2 hours)*
-4. **One export command** with the manifest, replacing the ad hoc tools. *(2 hours)*
-5. **Checks,** including frame-0 and thumbnail distinctness. *(2 hours)*
-6. **Regenerate 2026** from the frozen inputs and compare with the posted files, to
-   prove the pipeline.
+1. **Put the code in git.** `HOUSE` to `private/house.json`, `data.js` to `private/`,
+   with a snapshot of the sheet. Lint now covers `wrapped/`, which meant declaring the
+   classic scripts' globals and removing six unused variables.
+2. **Extract the config.** The outro's literal "3 Haydn cycles" now counts seats
+   with every Haydn quartet played, which is 3.
+3. **Split engine from deck.** This also moved `wrapped/2026/` to
+   `decks/chamber-2026/`, which the plan didn't list; the posted files stayed put.
+4. **One export command** with the manifest, replacing `export-all`, `export-reel`
+   and `export-slide`.
+5. **Checks**, the pre-commit privacy hook, and the waivers above.
+6. **Regenerate 2026.** The posted files weren't all made by the code: three had their
+   last frame held by hand with ffmpeg, so `hold` went into the config first. Then
+   `all` rebuilt all 42 files in 42 minutes, and `compare.mjs` against
+   `wrapped/2026/output/` found: the Reel and 17 stories identical in picture; the three
+   held stories and all 20 posts within encoder noise, frame 0 identical except where
+   the posted file was re-encoded; every length and audio codec the same. Two
+   differences are on the posted side. The posted cover predates the title slide's last
+   change (53.7 dB). The posted Reel was converted to AAC without `finish.sh`, so it has
+   no capture date.
+
+Every step was verified against a byte-exact baseline taken before step 1: 67 PNGs
+(every slide at t = 0, t = 3 and its still; three at 1920; four with full names) and
+every slide's audio.
 
 ## Decisions
 
 **Code lives in this repo,** unless there's a reason it can't. The only reason found
-is real names, and they're confined to data files plus one list in
-`build_data.mjs`. A scan of every code, tool and doc file in `wrapped/` against the
-alias tables found no other names.
-
-Tracked: the engine, slides, sound, player, `index.html`, `tools/`, `vendor/`
-(fonts and the MP4 muxer, both with their licences) and the docs.
+is real names, and they're confined to `private/` files.
 
 Ignored, with the reason:
 
 | Path | Why |
 |---|---|
-| `wrapped/**/private/` (`data.js`, the raw CSV snapshot, house names) | real names |
+| `wrapped/**/private/` (`data.js`, the sheet snapshot, house names) | real names |
 | `wrapped/**/output/`, `wrapped/**/previews/` | rendered media, 900 MB+, regeneratable |
 | `wrapped/music-log-2025-12-31.csv`, `stories-2026.md`, `summary.json`, `wrapped.py` | the 2025 deck's data and notes; contain names |
 | `wrapped/figma/`, `wrapped/figma.zip` | the 2025 Figma export, 383 MB with `node_modules` |
+| `wrapped/README.md` | the 2025 process notes; they link a ChatGPT share nobody has reviewed for names |
 
-The Boccherini quote in `sound.js` (Op. 48 No. 5, bars 0–4, from the owner's own
-edition) is fine to publish.
+The Boccherini quote (Op. 48 No. 5, bars 0–4, from the owner's own edition) is fine to
+publish.
 
 If a future deck is about something other than chamber music, it can still live here
 as another `decks/` folder. Split `engine/` into its own package only if a deck has to

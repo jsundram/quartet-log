@@ -13,6 +13,9 @@ most of the late-night pain came from learning them after the export.
   grid all show a video's first frame. The 2026 title opened on sparkles, so the
   posted carousel's grid tile is pink static. Design every slide so its first frame
   already says what it is: the headline on screen at t = 0, with motion *after*.
+- **Check it.** Eleven of the twenty 2026 slides open on their background alone, and
+  the two circle slides open identically; `check` now catches both (`frame0`,
+  `lookalike`). It can't tell that two particle clouds both read "2026".
 - **Look-alike first frames make ordering impossible.** Instagram's picker lists
   videos in the order they arrived on the phone, and AirDrop delivers a batch in
   random order. With 20 near-identical thumbnails, picking them in deck order took
@@ -21,7 +24,7 @@ most of the late-night pain came from learning them after the export.
 - **Carousel:** up to 20 items. 3:4 (1080×1440) works for video. Several videos stay a
   post; a single video becomes a Reel.
 - **Reel:** under 3:00. Plan slide timing against that from the start; 2026 needed
-  per-slide pacing (`PACE` in `slides.js`) to come in at 2:58.5.
+  per-slide pacing (`pace` in the deck's config) to come in at 2:58.5.
 - **Stories:** 9:16 (1080×1920). Twenty story videos were more trouble than they were
   worth. Sharing the Reel to your story does the same job in one tap.
 - **Facebook:** upload the Reel file as a video.
@@ -66,8 +69,9 @@ most of the late-night pain came from learning them after the export.
 
 ## Privacy
 
-- **Real names never go in git.** `wrapped/` is gitignored because `data.js` holds
-  real names. The default export shows initials, drawn as monogram badges.
+- **Real names never go in git.** They live in each deck's gitignored `private/`, and a
+  pre-commit hook scans what's staged under `wrapped/`. The default export shows
+  initials, drawn as monogram badges.
 - Refer to sensitive notes in the sheet by date and piece only.
 
 ## Sound
@@ -88,6 +92,8 @@ most of the late-night pain came from learning them after the export.
 
 ## Rendering and export
 
+- **`file://` rules out modules and `fetch`.** The deck opens from disk, so the config,
+  the data and the quotes are classic scripts that set globals, not `.mjs` or JSON.
 - **Vendor the fonts on day one.** Chrome blocks web fonts from `file://`, and
   headless renders silently used fallback fonts. Fonts are base64 `FontFace` objects
   in `vendor/fonts.js`, including Latin Extended (ř, č).
@@ -95,9 +101,19 @@ most of the late-night pain came from learning them after the export.
   converts the audio to AAC, which Instagram requires.
 - **Call the encoder; don't click the button.** A page button that saves via a browser
   download produces nothing headless. One 14-minute Reel render was thrown away.
-  `tools/export-reel.mjs` calls `videoBlob` directly and streams the file out in 8 MB
-  chunks.
-- **Test a long render on one slide first.** `export-reel.mjs <out> 1` takes a minute.
+  `npm run wrapped -- <deck> export` calls the encoder directly and streams each file
+  out in 8 MB chunks.
+- **Test a long render on one slide first.** `export --out /tmp/x --only post --slides
+  title` takes about a minute.
+- **Finish in code, not by hand.** Three posted files had their last frame held with
+  ffmpeg after export, and the Reel was converted to AAC without capture dates. No
+  command could make them again until the hold went into the config.
+- **The video encoder doesn't always repeat itself.** At 1080×1440 two exports of the
+  same code differ (about 45 dB PSNR); at 1920 they have matched exactly. To prove a
+  change left the deck alone, compare `shoot.mjs` PNGs, which are byte-identical run to
+  run, and audio to within 1 LSB.
+- **The data depends on the time zone.** Timestamps become days and hours in local
+  time; the config names the zone and `data` uses it.
 - `ffmpeg` inside a `while read` loop eats stdin; pass `-nostdin`.
 - In the macOS sandbox, Chromium needs `--single-process` (the tools add it only
   there), and one browser context per process.
@@ -108,4 +124,6 @@ most of the late-night pain came from learning them after the export.
 
 - Produce the one requested file. Don't render extra small or compressed copies.
 - Render frames and look at them after every visual change, including frame 0.
+- Before refactoring, take a byte-exact baseline (every slide's PNG at t = 0, mid and
+  still, and its audio) and compare after each step.
 - Keep scripts in the repo, not the session scratchpad; the scratchpad is temporary.
