@@ -23,6 +23,7 @@ npm run test:local            # gitignored checks against real users' sheets
 npm run audit                 # data-quality audits (see scripts/CLAUDE.md)
 npm run attribution           # just the decaying findings
 npm run overlap               # score this file's claims against source comments
+npm run wrapped -- <deck> check|export   # the year-end deck (wrapped/SPEC.md)
 ```
 
 Three callers screen new `CLAUDE.md` prose against the comments it may be
@@ -227,6 +228,8 @@ Anonymize every example (Alice/Bob, never a real collaborator).
   The single input to every audit. Personal data.
 - `archive/data.csv` — the processed export, mirroring the "Download Data"
   button. No audit reads it. Personal data.
+- `wrapped/**/private/` — a wrapped deck's data, house names and sheet snapshot.
+  Real names; the pre-commit hook scans what's staged under `wrapped/`.
 - `.dev-data-url`, `last_deploy/`, `alias-output.txt`, `archive/*.zip`.
 
 - `md/*.html` — pandoc used to write here and now writes straight to

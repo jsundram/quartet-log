@@ -21,6 +21,12 @@ export default [
             // Materialized locally from src/aliases.stub.js by the pretest
             // hook; gitignored and may hold personal data — don't lint it.
             "src/aliases.js",
+            // Third-party build, copied verbatim; and the gitignored parts of wrapped/.
+            "wrapped/**/*.min.js",
+            "wrapped/**/private/",
+            "wrapped/**/output/",
+            "wrapped/figma/",
+            "wrapped/wrapped.py",
         ],
     },
     js.configs.recommended,
@@ -57,6 +63,27 @@ export default [
             sourceType: "script",
             globals: { ...globals.serviceworker },
         },
+    },
+    {
+        // The wrapped deck: classic scripts, so its page opens from file://.
+        // Each file declares one global, which the ones after it read.
+        files: ["wrapped/**/*.js"],
+        languageOptions: { sourceType: "script", globals: globals.browser },
+        rules: { "no-unused-vars": ["error", { vars: "local" }] },
+    },
+    { files: ["wrapped/**/slides.js"], languageOptions: { globals: { Engine: "readonly", Sound: "readonly" } } },
+    { files: ["wrapped/**/quotes/*.js", "wrapped/engine/export.js"], languageOptions: { globals: { Sound: "readonly" } } },
+    {
+        files: ["wrapped/engine/player.js"],
+        languageOptions: { globals: { Engine: "readonly", Slides: "readonly", Sound: "readonly", Names: "readonly", Exporter: "readonly" } },
+    },
+    {
+        // The wrapped tools: Node, but their page.evaluate callbacks run in the deck.
+        files: ["wrapped/**/*.mjs"],
+        languageOptions: {
+            globals: { ...globals.node, ...globals.browser, Slides: "readonly", Sound: "readonly" },
+        },
+        rules: { "no-unused-vars": ["error", { ignoreRestSiblings: true }] },
     },
     {
         // Node: build/dev scripts, tests, and this config file.
