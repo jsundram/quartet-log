@@ -4,24 +4,24 @@
 // Its inputs and output hold real names, so all three live in private/, which
 // is gitignored: the house guests (house.json), the sheet and data.js.
 //
-// Usage: node wrapped/2026/build_data.mjs [path/to/data-raw.csv] [year] [out.js]
+// Usage: node wrapped/decks/chamber-2026/build_data.mjs [path/to/data-raw.csv] [year] [out.js]
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadViews } from '../../scripts/lib/views.mjs';
-import { readNameTables } from '../../scripts/lib/cli.mjs';
-import { peopleKeysFor, computeAggregateStats, longestRunInfo, wholeTitle } from '../../src/dataProcessor.js';
+import { loadViews } from '../../../scripts/lib/views.mjs';
+import { readNameTables } from '../../../scripts/lib/cli.mjs';
+import { peopleKeysFor, computeAggregateStats, longestRunInfo, wholeTitle } from '../../../src/dataProcessor.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const csvPath = process.argv[2] ?? resolve(HERE, '../../archive/data-raw.csv');
+const csvPath = process.argv[2] ?? resolve(HERE, '../../../archive/data-raw.csv');
 await import('./deck.config.js');
 const YEAR = Number(process.argv[3] ?? globalThis.WRAPPED_CONFIG.year);
 const PRIVATE = resolve(HERE, 'private');
 const outPath = process.argv[4] ?? resolve(PRIVATE, 'data.js');
 
 const views = loadViews(csvPath, await readNameTables());
-const catalog = JSON.parse(readFileSync(resolve(HERE, '../../static/data/all_works.json'), 'utf8'));
+const catalog = JSON.parse(readFileSync(resolve(HERE, '../../../static/data/all_works.json'), 'utf8'));
 const all = views.processed;
 const inYear = (r, y = YEAR) => r.timestamp?.getFullYear() === y;
 const rows = all.filter(r => inYear(r));

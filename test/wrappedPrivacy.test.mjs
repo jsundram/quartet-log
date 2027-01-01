@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { namePattern, findNames } from '../wrapped/2026/tools/privacy.mjs';
+import { namePattern, findNames } from '../wrapped/engine/tools/privacy.mjs';
 
 const hits = (text, names) => findNames(text, namePattern(names)).map(h => h.match);
 

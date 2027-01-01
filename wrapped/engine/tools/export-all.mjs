@@ -1,18 +1,15 @@
-// Runs the page's own "Everything" export headlessly, streaming each file into outDir.
-import { chromium } from 'playwright';
+// node export-all.mjs <deck> <outDir>: runs the page's own "Everything" export headlessly,
+// streaming each file into outDir.
 import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-const DECK = new URL('../index.html', import.meta.url).href;
-const outDir = process.argv[2];
-const browser = await chromium.launch({ args: [...(process.env.SANDBOX_RUNTIME === '1' && process.platform === 'darwin' ? ['--single-process'] : []), '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await (await browser.newContext({ viewport: { width: 1400, height: 1000 } })).newPage();
-page.on('pageerror', e => console.log('PAGEERROR', e.message));
-await page.exposeFunction('__save', (path, b64, first) => {
-  const f = join(outDir, path); mkdirSync(dirname(f), { recursive: true });
-  (first ? writeFileSync : appendFileSync)(f, Buffer.from(b64, 'base64'));
+import { openDeck } from './lib.mjs';
+const [deck, outDir] = process.argv.slice(2);
+const { browser, page } = await openDeck(deck, 't=0&h=1920&names=initials', {
+  before: (p) => p.exposeFunction('__save', (path, b64, first) => {
+    const f = join(outDir, path); mkdirSync(dirname(f), { recursive: true });
+    (first ? writeFileSync : appendFileSync)(f, Buffer.from(b64, 'base64'));
+  }),
 });
-await page.goto(DECK + '?t=0&h=1920&names=initials');
-await page.waitForFunction(() => window.__wrapped, null, { timeout: 60000 });
 await page.evaluate(() => {
   const toB64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
   const dirFor = (path) => ({

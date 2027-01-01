@@ -1,5 +1,5 @@
 // @ts-check
-// node wrapped/2026/tools/privacy.mjs [file...]: fails if a real name appears in
+// node wrapped/engine/tools/privacy.mjs [file...]: fails if a real name appears in
 // a file git would track under wrapped/ (or in the files given).
 //
 // The names come from the alias tables and from each deck's private/ folder,

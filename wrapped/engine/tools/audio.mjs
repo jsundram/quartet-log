@@ -1,13 +1,11 @@
-import { chromium } from 'playwright';
+// node audio.mjs <deck> <outdir>: every slide's sound as a WAV, with its peak and RMS.
 import { writeFileSync, mkdirSync } from 'node:fs';
-const DECK = new URL('../index.html', import.meta.url).href;
-const out = process.argv[2]; mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ args: [...(process.env.SANDBOX_RUNTIME === '1' && process.platform === 'darwin' ? ['--single-process'] : []), '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
-const page = await (await browser.newContext({ viewport: { width: 1400, height: 1000 } })).newPage();
-page.on('pageerror', e => console.log('PAGEERROR', e.message));
-page.on('console', m => { if (m.type() === 'error') console.log('CONSOLE', m.text()); });
-await page.goto(DECK + '?t=0&h=1350');
-await page.waitForFunction(() => window.__wrapped, null, { timeout: 60000 });
+import { openDeck } from './lib.mjs';
+const [deck, out] = process.argv.slice(2); mkdirSync(out, { recursive: true });
+const { browser, page } = await openDeck(deck, 't=0&h=1350', {
+  args: ['--autoplay-policy=no-user-gesture-required'],
+  before: (p) => p.on('console', m => { if (m.type() === 'error') console.log('CONSOLE', m.text()); }),
+});
 const res = await page.evaluate(async () => {
   const out = [];
   for (const s of Slides.list) {

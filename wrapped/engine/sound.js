@@ -13,16 +13,6 @@ const Sound = (() => {
     const dia = steps([0, 2, 4, 5, 7, 9, 11]), tri = steps([0, 4, 7]);
     const pitch = (e) => e.f ?? (e.c !== undefined ? tri(e.c) : dia(e.n ?? 0));
 
-    // A low open fifth when each slide opens. Across the parts of the year the
-    // roots walk I–IV–V–vi and home again.
-    const ACT_ROOT = { year: 196.0, music: 130.81, seats: 146.83, people: 164.81, feats: 196.0 };
-    const ACT_OF = {
-        title: 'year', pieces: 'year', days: 'year', gaps: 'year', summer: 'year', clock: 'year',
-        composers: 'music', works: 'music', seat: 'seats', viola: 'seats', house: 'seats',
-        network: 'people', 'new-people': 'people', 'long-tail': 'people',
-        cycles: 'feats', haydn: 'feats', 'haydn-circle': 'feats', boccherini: 'feats', 'boccherini-circle': 'feats', outro: 'year',
-    };
-
     // Seeded noise, so the same slide always renders the same audio.
     function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1; }
 
@@ -121,8 +111,9 @@ const Sound = (() => {
     function eventsFor(slide, ctx) {
         const pace = slide.pace ?? 1;
         const own = (slide.sound?.(ctx) ?? []).map(e => ({ ...e, t: e.t / pace, dur: e.dur && e.dur / pace }));
-        const root = ACT_ROOT[ACT_OF[slide.id] ?? 'year'];
-        const bed = slide.quotes ? [] : [{ kind: 'swell', t: 0.02, f: root, dur: 2.6, g: 0.035 }, { kind: 'swell', t: 0.02, f: root * 1.5, dur: 2.6, g: 0.025 }];
+        // A low open fifth on the slide's root (Hz) as it opens, unless it plays a quote.
+        const root = slide.root;
+        const bed = slide.quotes || !root ? [] : [{ kind: 'swell', t: 0.02, f: root, dur: 2.6, g: 0.035 }, { kind: 'swell', t: 0.02, f: root * 1.5, dur: 2.6, g: 0.025 }];
         return [...bed, ...own]
             .filter(e => e.t >= 0 && e.t < slide.dur);
     }

@@ -1648,6 +1648,16 @@ const Slides = (() => {
         if (!sl) throw new Error(`deck.config.js: no slide "${id}"`);
         return sl;
     });
+    // Each slide opens on a low fifth; across the parts of the year the roots
+    // walk I–IV–V–vi and home again.
+    const ACT_ROOT = { year: 196.0, music: 130.81, seats: 146.83, people: 164.81, feats: 196.0 };
+    const ACT_OF = {
+        title: 'year', pieces: 'year', days: 'year', gaps: 'year', summer: 'year', clock: 'year',
+        composers: 'music', works: 'music', seat: 'seats', viola: 'seats', house: 'seats',
+        network: 'people', 'new-people': 'people', 'long-tail': 'people',
+        cycles: 'feats', haydn: 'feats', 'haydn-circle': 'feats', boccherini: 'feats', 'boccherini-circle': 'feats', outro: 'year',
+    };
+    for (const sl of deck) sl.root = ACT_ROOT[ACT_OF[sl.id] ?? 'year'];
     // A paced slide plays to a shorter length: every timing inside it scales
     // together, and sound reads .pace too.
     for (const sl of deck) {

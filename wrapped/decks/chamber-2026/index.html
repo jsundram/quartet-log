@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wrapped</title>
+<link rel="stylesheet" href="../../engine/player.css">
+</head>
+<body>
+<main>
+  <div class="stage" id="stage">
+    <canvas id="c" width="1080" height="1920"></canvas>
+    <div class="bars" id="bars"></div>
+    <div class="tap l" id="prev" title="Previous slide"></div>
+    <div class="tap r" id="next" title="Next slide"></div>
+  </div>
+  <aside>
+    <h1><span id="deckTitle"></span><small id="through"></small></h1>
+    <div class="card">
+      <h2>Slides</h2>
+      <ol id="list"></ol>
+      <div class="row"><button id="play">Pause</button><button id="restart">Restart slide</button></div>
+      <input type="range" id="scrub" min="0" max="1" step="0.001" value="0" aria-label="Time in slide">
+    </div>
+    <div class="card">
+      <h2>Format</h2>
+      <label>Size
+        <select id="format">
+          <option value="1920">Story · 9:16 · 1080×1920</option>
+          <option value="1350">Post · 4:5 · 1080×1350</option>
+          <option value="1440">Post · 3:4 · 1080×1440</option>
+        </select>
+      </label>
+      <label>Collaborator names
+        <select id="names">
+          <option value="initials">Initials</option>
+          <option value="first">First names</option>
+          <option value="full">Full names</option>
+          <option value="hidden">Hidden</option>
+        </select>
+      </label>
+    </div>
+    <div class="card">
+      <h2>Instagram</h2>
+      <div class="row"><button id="reel" class="primary">Reel</button><span class="hint" id="reelLen"></span></div>
+      <div class="row"><button id="stories">Stories</button><span class="hint">one 9:16 video per slide</span></div>
+      <div class="row"><button id="post">Post</button>
+        <select id="postSize" aria-label="Post size"><option value="1440">3:4 · 1080×1440</option><option value="1350">4:5 · 1080×1350</option></select></div>
+      <button id="everything">Everything, into one folder…</button>
+      <p class="hint">Reel, stories, post and a Highlight cover, in folders. Uses the Sound and names settings.</p>
+    </div>
+    <div class="card">
+      <h2>Save</h2>
+      <label class="check"><input type="checkbox" id="sound" checked> Sound, in the preview and in videos</label>
+      <div class="row"><button id="png">PNG of this slide</button><button id="mp4" class="primary">Video of this slide</button></div>
+      <button id="all">Save every slide (PNG + video)…</button>
+      <progress id="prog" value="0" max="1" hidden></progress>
+      <div id="status"></div>
+      <div class="hint">Videos render frame by frame at 30 fps, so they're smooth even if the preview stutters. ← → to step, space to pause.</div>
+    </div>
+  </aside>
+</main>
+<script src="../../engine/vendor/fonts.js"></script>
+<script src="../../engine/vendor/mediabunny-1.66.5.min.js"></script>
+<script src="../../engine/engine.js"></script>
+<script src="../../engine/sound.js"></script>
+<script src="../../engine/export.js"></script>
+<script src="private/data.js"></script>
+<script src="deck.config.js"></script>
+<script src="names.js"></script>
+<script src="slides.js"></script>
+<script src="../../engine/player.js"></script>
+</body>
+</html>
