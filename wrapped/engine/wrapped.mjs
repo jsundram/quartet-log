@@ -70,7 +70,9 @@ const PAGE_SAVE = async ({ ids, bitrate, png, hold }) => {
 
 async function exportAll() {
     const out = resolve(opt.out ?? join(DIR, 'output')), list = jobs();
-    const baseTime = process.env.BASE_TIME ?? new Date().toISOString().slice(0, 16);
+    // Local time, as finish.sh reads it.
+    const local = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
+    const baseTime = process.env.BASE_TIME ?? local.toISOString().slice(0, 16);
     // The code as it is when rendering starts, not after a 40-minute run.
     const commit = run('git', ['rev-parse', 'HEAD']) + (run('git', ['status', '--porcelain', '--', 'wrapped']) ? '-dirty' : '');
     const manifestPath = join(out, 'manifest.json');
@@ -110,7 +112,7 @@ async function exportAll() {
         config: sha(join(DIR, 'deck.config.js')), data: sha(join(PRIVATE, 'data.js')),
         vendor: Object.fromEntries(readdirSync(join(WRAPPED, 'engine/vendor')).filter(f => f.endsWith('.js')).map(f => [f, sha(join(WRAPPED, 'engine/vendor', f))])),
         toolchain: {
-            node: process.version, playwright: JSON.parse(readFileSync(join(ROOT, 'node_modules/playwright/package.json'), 'utf8')).version,
+            node: process.version, playwright: JSON.parse(readFileSync(join(ROOT, 'node_modules/@playwright/test/package.json'), 'utf8')).version,
             chromium, ffmpeg: run('ffmpeg', ['-version']).split('\n')[0].replace(/ Copyright.*/, ''),
         },
         baseTime,
