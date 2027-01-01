@@ -8,10 +8,9 @@ Twenty animated slides (Instagram's carousel limit), rendered in WebGL, saved as
 Videos are rendered frame by frame at 30 fps (H.264), so a slow preview doesn't matter.
 Everything that matters sits in the middle 1080×1350, so the same slide works as a post and as a story.
 
-**Refresh the numbers** (e.g. after Dec 31):
-
-    scripts/fetch_raw.sh
-    node wrapped/decks/chamber-2026/build_data.mjs
+**The numbers are frozen.** This deck was posted, so `private/data.js` is the input the posted files were made
+from, and `npm run wrapped -- chamber-2026 data` refuses to rebuild it. For a new deck, `scripts/fetch_raw.sh`
+then `npm run wrapped -- <deck> data` snapshots the sheet and builds from the snapshot in the config's time zone.
 
 `build_data.mjs` runs the sheet through the app's own processed view, so the counts match the app.
 "All the Haydn" and "all the Boccherini" mean the app's catalogue (`static/data/all_works.json`):

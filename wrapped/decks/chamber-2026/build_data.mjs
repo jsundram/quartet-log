@@ -19,6 +19,10 @@ await import('./deck.config.js');
 const YEAR = Number(process.argv[3] ?? globalThis.WRAPPED_CONFIG.year);
 const PRIVATE = resolve(HERE, 'private');
 const outPath = process.argv[4] ?? resolve(PRIVATE, 'data.js');
+if (globalThis.WRAPPED_CONFIG.frozen && outPath === resolve(PRIVATE, 'data.js')) {
+    console.error('This deck is frozen: private/data.js is what the posted files were made from. Give another output path.');
+    process.exit(1);
+}
 
 const views = loadViews(csvPath, await readNameTables());
 const catalog = JSON.parse(readFileSync(resolve(HERE, '../../../static/data/all_works.json'), 'utf8'));
