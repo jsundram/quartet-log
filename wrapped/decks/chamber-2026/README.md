@@ -51,6 +51,7 @@ The tools in `wrapped/engine/tools/` take the deck first; each script's first li
 
     node wrapped/engine/tools/shoot.mjs chamber-2026 out/ 1920 days 4        # a PNG of a slide at t = 4 s
     node wrapped/engine/tools/audio.mjs chamber-2026 out/                    # every slide's sound as WAV, with peaks
+    node wrapped/engine/tools/compare.mjs wrapped/decks/chamber-2026/output wrapped/2026/output   # regenerated vs posted
     wrapped/engine/tools/finish.sh out/*.mp4                                 # Opus → AAC, Apple capture dates
     python3 wrapped/engine/tools/kern_phrase.py score.krn 4                  # a kern score's first bars → a quotes/ file's notes
 

@@ -71,6 +71,8 @@ const PAGE_SAVE = async ({ ids, bitrate, png, hold }) => {
 async function exportAll() {
     const out = resolve(opt.out ?? join(DIR, 'output')), list = jobs();
     const baseTime = process.env.BASE_TIME ?? new Date().toISOString().slice(0, 16);
+    // The code as it is when rendering starts, not after a 40-minute run.
+    const commit = run('git', ['rev-parse', 'HEAD']) + (run('git', ['status', '--porcelain', '--', 'wrapped']) ? '-dirty' : '');
     const manifestPath = join(out, 'manifest.json');
     const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : { files: {} };
     let target = null, browser = null, page = null, height = null, chromium = null;
@@ -104,7 +106,7 @@ async function exportAll() {
 
     const probe = (f, what) => run('ffprobe', ['-v', 'error', ...what, '-of', 'csv=p=0', f]);
     Object.assign(manifest, {
-        deck, commit: run('git', ['rev-parse', 'HEAD']) + (run('git', ['status', '--porcelain', '--', 'wrapped']) ? '-dirty' : ''),
+        deck, commit,
         config: sha(join(DIR, 'deck.config.js')), data: sha(join(PRIVATE, 'data.js')),
         vendor: Object.fromEntries(readdirSync(join(WRAPPED, 'engine/vendor')).filter(f => f.endsWith('.js')).map(f => [f, sha(join(WRAPPED, 'engine/vendor', f))])),
         toolchain: {
