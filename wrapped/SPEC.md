@@ -32,7 +32,7 @@ wrapped/
     export.js             the encoder: slides → MP4 or PNG
     wrapped.mjs           the command (npm run wrapped)
     vendor/               fonts (OFL) and Mediabunny (MPL-2.0), version pinned
-    tools/                check, compare, privacy, shoot, audio, finish.sh, kern_phrase.py, lib
+    tools/                check, compare, privacy, shoot, audio, finish.sh, kern and MusicXML phrases, lib
   decks/
     chamber-2026/         one folder per deck; tracked
       deck.config.js      order, pace, copy, exclusions, quotes, formats, holds
@@ -41,7 +41,7 @@ wrapped/
       quotes/             one classic script per score quote
       build_data.mjs      CSV → data.js
       index.html
-      private/            gitignored: data.js, house.json, data-raw.csv (the snapshot)
+      private/            gitignored: data.js, house.json, data-raw.csv (the snapshot), scores/
       output/             gitignored: reel/, stories/, post/, the cover, manifest.json
   2026/output/            gitignored: the files actually posted, left where they were
 ```
@@ -93,10 +93,12 @@ palette. They are how this deck's slides are written, not choices a year changes
 `sound.js` plays a low fifth on `slide.root` as each slide opens, and nothing if a
 slide has no root.
 
-Quotes come from `tools/kern_phrase.py` (Humdrum kern; whatever parsed the Haydn quote's
-MusicXML isn't in `tools/`) as
-`[part, start, length, Hz]` in quarters, length 0 for a grace note, plus `beat`
-(seconds per quarter) and `soft`.
+Quotes come from `tools/kern_phrase.py` (Humdrum kern) or `tools/musicxml_phrase.py`
+as `[part, start, length, Hz]` in quarters, length 0 for a grace note, plus `beat`
+(seconds per quarter) and `soft`. Both 2026 quotes rebuild exactly from the scores in
+`private/scores/`: `musicxml_phrase.py 033_5m1.xml 2 3.5` and
+`kern_phrase.py Op48-5.krn 4 12`. The scores are private only because the Haydn
+file's source licence is unknown.
 
 ## Commands
 
@@ -115,8 +117,9 @@ to disk 8 MB at a time, converts the audio to AAC, and stamps Apple capture date
 redone alone keeps its date. `export` fails on any video that isn't AAC afterwards.
 
 `tools/` takes the deck first: `shoot.mjs` (a PNG of a slide at any t), `audio.mjs`
-(each slide's WAV and peak), `compare.mjs` (a regenerated output folder against the
-posted one), `privacy.mjs`, `finish.sh`, `kern_phrase.py`.
+(each slide's WAV and peak). The rest don't: `compare.mjs` (a regenerated output folder
+against the posted one), `privacy.mjs`, `finish.sh`, `kern_phrase.py`,
+`musicxml_phrase.py`.
 
 ## Reproducibility
 

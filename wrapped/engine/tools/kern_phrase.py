@@ -1,5 +1,7 @@
-# python3 kern_phrase.py <score.krn> <last bar>: bars 0 to <last bar>, all four parts, as the
-# notes of a quotes/ file: [part, start, length, Hz] in quarters, length 0 for a grace note.
+# python3 kern_phrase.py <score.krn> <last bar> [end]: bars 0 to <last bar>, all four parts, as the
+# notes of a quotes/ file: [part, start, length, Hz] in quarters, length 0 for a grace note;
+# [end], in quarters, drops notes starting from there on. 2026's Boccherini quote is
+# `Op48-5.krn 4 12`: the pickup and bars 1-4, without the pickup into bar 5.
 # Check the result against the score note by note; ties and graces are the usual slips.
 import re, sys, json
 path = sys.argv[1]; last_bar = int(sys.argv[2])
@@ -37,5 +39,6 @@ for l in lines[start:]:
             n = [part, round(t[c], 4), round(dur, 4), f0]; notes.append(n)
             if '[' in tok: open_tie[c] = n
         t[c] += dur
-print(json.dumps(notes))
+end = float(sys.argv[3]) if len(sys.argv) > 3 else float('inf')
+print(json.dumps([n for n in notes if n[1] < end]))
 print('ends', t, file=sys.stderr)

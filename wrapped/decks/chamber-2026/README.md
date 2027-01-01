@@ -56,6 +56,9 @@ The tools in `wrapped/engine/tools/` take the deck first; each script's first li
     node wrapped/engine/tools/compare.mjs wrapped/decks/chamber-2026/output wrapped/2026/output   # regenerated vs posted
     wrapped/engine/tools/finish.sh out/*.mp4                                 # Opus → AAC, Apple capture dates
     python3 wrapped/engine/tools/kern_phrase.py score.krn 4                  # a kern score's first bars → a quotes/ file's notes
+    python3 wrapped/engine/tools/musicxml_phrase.py score.xml 2              # the same from MusicXML
+
+Both quotes rebuild from `private/scores/`: `musicxml_phrase.py 033_5m1.xml 2 3.5` and `kern_phrase.py Op48-5.krn 4 12`.
 
 ## What was posted
 
