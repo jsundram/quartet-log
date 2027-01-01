@@ -41,7 +41,8 @@ wrapped/
       quotes/             one classic script per score quote
       build_data.mjs      CSV → data.js
       index.html
-      private/            gitignored: data.js, house.json, data-raw.csv (the snapshot), scores/
+      scores/             the scores the quotes come from
+      private/            gitignored: data.js, house.json, data-raw.csv (the snapshot)
       output/             gitignored: reel/, stories/, post/, the cover, manifest.json
   2026/output/            gitignored: the files actually posted, left where they were
 ```
@@ -96,9 +97,8 @@ slide has no root.
 Quotes come from `tools/kern_phrase.py` (Humdrum kern) or `tools/musicxml_phrase.py`
 as `[part, start, length, Hz]` in quarters, length 0 for a grace note, plus `beat`
 (seconds per quarter) and `soft`. Both 2026 quotes rebuild exactly from the scores in
-`private/scores/`: `musicxml_phrase.py 033_5m1.xml 2 3.5` and
-`kern_phrase.py Op48-5.krn 4 12`. The scores are private only because the Haydn
-file's source licence is unknown.
+`scores/`: `musicxml_phrase.py 033_5m1.xml 2 3.5` and
+`kern_phrase.py Op48-5.krn 4 12`. Both scores are public.
 
 ## Commands
 
