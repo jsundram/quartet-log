@@ -1,7 +1,19 @@
 last_deploy/
 .DS_Store
 *.zip
-wrapped/
+# wrapped/: the deck code is tracked (wrapped/SPEC.md, Decisions). Real names
+# and rendered media are not.
+wrapped/**/private/
+wrapped/**/output/
+wrapped/**/previews/
+# The 2025 deck's data, notes and Figma export, which hold names.
+wrapped/music-log-2025-12-31.csv
+wrapped/stories-2026.md
+wrapped/summary.json
+wrapped/wrapped.py
+wrapped/figma/
+# The 2025 process notes link a ChatGPT share nobody has reviewed for names.
+wrapped/README.md
 .playwright-mcp/
 md/*.html
 !md/_pandoc_template.html

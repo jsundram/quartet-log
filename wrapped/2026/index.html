@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chamber Music Wrapped 2026</title>
+<style>
+  :root { --bg: #0E0818; --panel: #1A0F2E; --line: #3A2A5A; --text: #F5F1E8; --dim: #A79FBF; --accent: #FF6B9D; --gold: #FFD166; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 Inter, system-ui, sans-serif; min-height: 100vh; }
+  main { display: flex; gap: 28px; padding: 20px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+  .stage { position: relative; height: calc(100vh - 40px); max-height: 1200px; aspect-ratio: var(--ar, 9 / 16); max-width: 100%; border-radius: 18px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.6); background: #000; touch-action: manipulation; }
+  .stage canvas { width: 100%; height: 100%; display: block; }
+  .bars { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 4px; pointer-events: none; }
+  .bars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.25); overflow: hidden; }
+  .bars i b { display: block; height: 100%; width: 0; background: rgba(255,255,255,.9); }
+  .tap { position: absolute; top: 0; bottom: 0; width: 35%; cursor: pointer; }
+  .tap.l { left: 0; } .tap.r { right: 0; }
+  aside { width: 320px; max-width: 100%; display: flex; flex-direction: column; gap: 14px; }
+  h1 { font: 800 22px Manrope, system-ui, sans-serif; margin: 4px 0 0; }
+  h1 small { display: block; font: 500 13px Inter, system-ui, sans-serif; color: var(--dim); margin-top: 4px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .card h2 { font: 700 12px Inter, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); margin: 0; }
+  ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  ol button { width: 100%; text-align: left; }
+  button, select { font: inherit; color: var(--text); background: #261844; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.on { background: var(--accent); border-color: var(--accent); color: #1A0F2E; font-weight: 700; }
+  button.primary { background: var(--gold); color: #1A0F2E; border-color: var(--gold); font-weight: 700; }
+  button:disabled { opacity: .5; cursor: progress; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row > * { flex: 1; }
+  label { display: flex; flex-direction: column; gap: 4px; color: var(--dim); font-size: 13px; }
+  label.check { flex-direction: row; align-items: center; gap: 8px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  #status { color: var(--dim); font-size: 13px; min-height: 1.4em; }
+  progress { width: 100%; accent-color: var(--accent); height: 8px; }
+  .hint { color: var(--dim); font-size: 12px; }
+  .err { color: var(--accent); max-width: 60ch; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<main>
+  <div class="stage" id="stage">
+    <canvas id="c" width="1080" height="1920"></canvas>
+    <div class="bars" id="bars"></div>
+    <div class="tap l" id="prev" title="Previous slide"></div>
+    <div class="tap r" id="next" title="Next slide"></div>
+  </div>
+  <aside>
+    <h1>Chamber Music Wrapped 2026<small id="through"></small></h1>
+    <div class="card">
+      <h2>Slides</h2>
+      <ol id="list"></ol>
+      <div class="row"><button id="play">Pause</button><button id="restart">Restart slide</button></div>
+      <input type="range" id="scrub" min="0" max="1" step="0.001" value="0" aria-label="Time in slide">
+    </div>
+    <div class="card">
+      <h2>Format</h2>
+      <label>Size
+        <select id="format">
+          <option value="1920">Story · 9:16 · 1080×1920</option>
+          <option value="1350">Post · 4:5 · 1080×1350</option>
+          <option value="1440">Post · 3:4 · 1080×1440</option>
+        </select>
+      </label>
+      <label>Collaborator names
+        <select id="names">
+          <option value="initials">Initials</option>
+          <option value="first">First names</option>
+          <option value="full">Full names</option>
+          <option value="hidden">Hidden</option>
+        </select>
+      </label>
+    </div>
+    <div class="card">
+      <h2>Instagram</h2>
+      <div class="row"><button id="reel" class="primary">Reel</button><span class="hint" id="reelLen"></span></div>
+      <div class="row"><button id="stories">Stories</button><span class="hint">one 9:16 video per slide</span></div>
+      <div class="row"><button id="post">Post</button>
+        <select id="postSize" aria-label="Post size"><option value="1440">3:4 · 1080×1440</option><option value="1350">4:5 · 1080×1350</option></select></div>
+      <button id="everything">Everything, into one folder…</button>
+      <p class="hint">Reel, stories, post and a Highlight cover, in folders. Uses the Sound and names settings.</p>
+    </div>
+    <div class="card">
+      <h2>Save</h2>
+      <label class="check"><input type="checkbox" id="sound" checked> Sound, in the preview and in videos</label>
+      <div class="row"><button id="png">PNG of this slide</button><button id="mp4" class="primary">Video of this slide</button></div>
+      <button id="all">Save every slide (PNG + video)…</button>
+      <progress id="prog" value="0" max="1" hidden></progress>
+      <div id="status"></div>
+      <div class="hint">Videos render frame by frame at 30 fps, so they're smooth even if the preview stutters. ← → to step, space to pause.</div>
+    </div>
+  </aside>
+</main>
+<script src="vendor/fonts.js"></script>
+<script src="private/data.js"></script>
+<script src="vendor/mediabunny-1.66.5.min.js"></script>
+<script src="engine.js"></script>
+<script src="slides.js"></script>
+<script src="sound.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
