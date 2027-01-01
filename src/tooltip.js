@@ -149,6 +149,7 @@ class Tooltip {
 
     hide() {
         this._div().style('display', 'none');
+        this._shownByTap = false;
     }
 
     // Convenience for the common trigger shape: show on hover and on
@@ -160,14 +161,19 @@ class Tooltip {
             if (html == null) return; // trigger declined (e.g. empty calendar day)
             this.show(event, html, { maxWidth });
         };
-        selection.style('cursor', 'pointer').on('mouseenter.tooltip', show);
+        // After a tap, a browser that also has a mouse cursor (a touchscreen
+        // laptop) moves hover back to that cursor. That counts as leaving the
+        // tapped trigger, and as entering whatever trigger the cursor is over.
+        // A tapped tooltip waits for a tap or click, which a second trigger's
+        // own click handler still answers.
+        selection.style('cursor', 'pointer').on('mouseenter.tooltip', (event, d) => {
+            if (this._shownByTap) return;
+            show(event, d);
+        });
         if (hideOnLeave) selection.on('mouseleave.tooltip', (event) => {
             // On a small or zoomed screen the tooltip can only fit over the
             // trigger, and appearing under the pointer counts as leaving.
             if (this._div().node().contains(event.relatedTarget)) return;
-            // After a tap, a browser that also has a mouse cursor (a
-            // touchscreen laptop) moves hover back to that cursor, which
-            // counts as leaving. A tapped tooltip waits for a tap outside.
             if (this._shownByTap) return;
             this.hide();
         });
