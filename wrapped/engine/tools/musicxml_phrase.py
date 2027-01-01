@@ -49,7 +49,9 @@ def phrase(path, last_bar):
                         prev_start, t = t, t + dur
                     elif not chord:
                         prev_start = t
-    return sorted(notes, key=lambda n: (n[1], NAMES.index(n[0])))
+    # Order matters: Sound's pizz() takes each note's jitter from its place in the list.
+    # Part by part, then by time, the higher note of a chord first, as op33no5.js is.
+    return sorted(notes, key=lambda n: (NAMES.index(n[0]), n[1], -n[3]))
 
 if __name__ == '__main__':
     end = float(sys.argv[3]) if len(sys.argv) > 3 else float('inf')

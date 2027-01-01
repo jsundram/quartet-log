@@ -17,15 +17,19 @@ def hz(p):
     return round(440 * 2 ** ((12 * (octave + 1) + semis - 69) / 12), 2)
 for l in lines[start:]:
     if l.startswith('=') :
-        if int(re.match(r'=(\d+)', l).group(1)) > last_bar: break
+        bar = re.match(r'=(\d+)', l)  # repeats and the final double bar have no number
+        if bar and int(bar.group(1)) > last_bar: break
         continue
+    # Columns are fixed at the score's opening layout; a split or merge moves them.
+    if l.startswith('*') and any(tok in ('*^', '*v', '*+', '*-', '*x') for tok in l.split('\t')):
+        sys.exit(f'kern_phrase: the spines split or merge before bar {last_bar + 1}; this reads only the opening layout')
     if l.startswith('*') or l.startswith('!'): continue
     f = l.split('\t')
     for c, part in cols.items():
         tok = f[c]
         if tok == '.': continue
         m = re.match(r'[\[\(]*(\d+)(\.*)', tok)
-        dur = 4 / int(m.group(1)) * (1.5 if m.group(2) else 1)
+        dur = 4 / int(m.group(1)) * (2 - 0.5 ** len(m.group(2)))
         if 'q' in tok:
             pm = re.search(r'([a-gA-G]+[#\-n]*)', tok.split(m.group(0), 1)[1]); graces[c].append(hz(pm.group(1))); continue
         if 'r' in tok: t[c] += dur; continue
