@@ -41,7 +41,9 @@ Run from the repo root.
 
 `check` renders every slide headless and runs the checks in `wrapped/engine/tools/check.mjs`: no page errors,
 a frame 0 that shows something, no two frame 0s alike, the Reel limit, audio peaks, the vendored fonts and the
-privacy scan. This deck waives the two frame-0 checks for the slides that open blank (`checks` in the config).
+privacy scan. This deck fails two of them: eleven slides open blank, and the two circles open identically. So
+`export` now refuses it. It was regenerated and matched the posted files at commit `df4cce2`, whose config excused
+those slides; to regenerate it again, check that commit out.
 `export` runs `check` first and refuses on a failure. It renders in headless Chrome, converts the audio to AAC, stamps Apple capture dates (first slide
 newest, `BASE_TIME=2026-12-31T20:00` to fix them), and records every file in `output/manifest.json`: the
 commit, hashes of `data.js` and the config, vendor files, toolchain and each file's settings. `data`

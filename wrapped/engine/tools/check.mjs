@@ -1,8 +1,5 @@
 // The checks from SPEC.md, each enforcing a lesson in LEARNINGS.md that can be
 // enforced. `npm run wrapped -- <deck> check` runs them; export runs them first.
-// A deck's config can waive a check for named slides (checks.waive: { check:
-// [ids] }; a look-alike pair is waived when both are named), which is how a deck
-// posted before the check existed can still be regenerated.
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { WRAPPED, openDeck } from './lib.mjs';
@@ -20,11 +17,6 @@ export const COVER_MIN = 0.01;
 // two different particle clouds both read "2026".
 export const LOOKALIKE_MAX = 2;
 export const PEAK_MAX = 0.9;
-
-/** Is a failure waived? `key` is a slide id, or two joined by a comma. */
-export function isWaived(waive, check, key) {
-    return key.split(',').every(id => (waive?.[check] ?? []).includes(id));
-}
 
 /** Share of pixels that changed between two RGBA buffers of the same size. */
 export function changedShare(a, b, threshold = CHANGED) {
@@ -77,14 +69,13 @@ const IN_PAGE = async ({ shareSrc, threshold }) => {
 
 /**
  * Runs every check on a deck at each of its formats' heights. Returns
- * { results: [{ check, ok, waived, detail }], ok }.
+ * { results: [{ check, ok, detail }], ok }.
  */
 export async function runChecks(deck, CFG, { log = console.log } = {}) {
-    const results = [], waive = CFG.checks?.waive ?? {};
-    const add = (check, ok, detail, key) => {
-        const waived = !ok && isWaived(waive, check, key);
-        results.push({ check, ok, waived, detail });
-        log(`${ok ? 'ok  ' : waived ? 'waived' : 'FAIL'}  ${check.padEnd(9)} ${detail}`);
+    const results = [];
+    const add = (check, ok, detail) => {
+        results.push({ check, ok, detail });
+        log(`${ok ? 'ok  ' : 'FAIL'}  ${check.padEnd(9)} ${detail}`);
     };
     for (const h of [...new Set(Object.values(CFG.formats))]) {
         const errors = [];
@@ -94,35 +85,35 @@ export async function runChecks(deck, CFG, { log = console.log } = {}) {
         const { slides, faces } = await page.evaluate(IN_PAGE, { shareSrc: changedShare.toString(), threshold: CHANGED });
         await browser.close();
         log(`— at 1080×${h}`);
-        add('errors', !errors.length, errors.length ? `page: ${errors.join('; ')}` : 'page: none', 'page');
+        add('errors', !errors.length, errors.length ? `page: ${errors.join('; ')}` : 'page: none');
         for (const s of slides) {
-            add('errors', !s.errors.length, `${s.id}: ${s.errors.join('; ') || 'none at t = 0, mid, end'}`, s.id);
-            add('frame0', s.share >= COVER_MIN, `${s.id}: ${(s.share * 100).toFixed(1)}% of frame 0 differs from its background (needs ${COVER_MIN * 100}%)`, s.id);
-            add('peak', s.peak < PEAK_MAX, `${s.id}: audio peak ${s.peak.toFixed(3)}`, s.id);
+            add('errors', !s.errors.length, `${s.id}: ${s.errors.join('; ') || 'none at t = 0, mid, end'}`);
+            add('frame0', s.share >= COVER_MIN, `${s.id}: ${(s.share * 100).toFixed(1)}% of frame 0 differs from its background (needs ${COVER_MIN * 100}%)`);
+            add('peak', s.peak < PEAK_MAX, `${s.id}: audio peak ${s.peak.toFixed(3)}`);
         }
         let pairs = 0, closest = [Infinity];
         for (let i = 0; i < slides.length; i++) {
             for (let j = i + 1; j < slides.length; j++) {
                 const d = thumbDistance(slides[i].thumb, slides[j].thumb);
                 pairs++; if (d < closest[0]) closest = [d, slides[i].id, slides[j].id];
-                if (d < LOOKALIKE_MAX) add('lookalike', false, `${slides[i].id} and ${slides[j].id}: frame 0s differ by ${d.toFixed(1)}/255`, `${slides[i].id},${slides[j].id}`);
+                if (d < LOOKALIKE_MAX) add('lookalike', false, `${slides[i].id} and ${slides[j].id}: frame 0s differ by ${d.toFixed(1)}/255`);
             }
         }
         log(`      lookalike ${pairs} pairs, closest ${closest[1]} and ${closest[2]} at ${closest[0].toFixed(1)}/255 (needs ${LOOKALIKE_MAX})`);
         const reel = slides.reduce((a, s) => a + s.frames, 0) / 30;
-        add('reel', reel <= CFG.reelLimit, `${reel.toFixed(1)} s of ${CFG.reelLimit} s`, 'reel');
+        add('reel', reel <= CFG.reelLimit, `${reel.toFixed(1)} s of ${CFG.reelLimit} s`);
         const families = new Set(faces.filter(f => f.status === 'loaded').map(f => f.family));
         const missing = ['Inter', 'Manrope'].filter(f => !families.has(f)), unloaded = faces.filter(f => f.status !== 'loaded');
         add('fonts', !missing.length && !unloaded.length, missing.length || unloaded.length
-            ? `not loaded: ${[...missing, ...unloaded.map(f => `${f.family} (${f.status})`)].join(', ')}` : `vendored ${[...families].join(', ')} loaded`, 'fonts');
+            ? `not loaded: ${[...missing, ...unloaded.map(f => `${f.family} (${f.status})`)].join(', ')}` : `vendored ${[...families].join(', ')} loaded`);
     }
     // Local only: with no names to scan against (CI), the scan says so and is skipped.
     try {
         const out = execFileSync('node', [join(WRAPPED, 'engine/tools/privacy.mjs')], { encoding: 'utf8' });
-        add('privacy', true, out.trim().split('\n').at(-1), 'privacy');
+        add('privacy', true, out.trim().split('\n').at(-1));
     } catch (e) {
         if (e.status === 2) log('skip  privacy   no names to scan against here');
-        else add('privacy', false, (e.stdout ?? e.message).trim().split('\n').join('; '), 'privacy');
+        else add('privacy', false, (e.stdout ?? e.message).trim().split('\n').join('; '));
     }
-    return { results, ok: results.every(r => r.ok || r.waived) };
+    return { results, ok: results.every(r => r.ok) };
 }

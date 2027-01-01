@@ -35,7 +35,7 @@ wrapped/
     tools/                check, compare, privacy, shoot, audio, finish.sh, kern_phrase.py, lib
   decks/
     chamber-2026/         one folder per deck; tracked
-      deck.config.js      order, pace, copy, exclusions, quotes, formats, holds, waivers
+      deck.config.js      order, pace, copy, exclusions, quotes, formats, holds
       slides.js           this deck's slides, and its act roots
       names.js            how a collaborator's name is shown
       quotes/             one classic script per score quote
@@ -84,7 +84,6 @@ globalThis.WRAPPED_CONFIG = {
   quotes: { haydn: 'op33no5', boccherini: 'op48no5' },   // files in quotes/
   formats: { reel: 1920, stories: 1920, post: 1440 },
   hold: { gaps: 1.2, viola: 1.7, 'haydn-circle': 0.7 },   // seconds, in story and post files
-  checks: { waive: { frame0: [/* slide ids */], lookalike: [/* slide ids */] } },
 };
 ```
 
@@ -164,10 +163,11 @@ failure. The thresholds were measured on the 2026 deck and live in `tools/check.
 `lookalike` misses two different pictures that read alike: the 2026 title and outro
 are both a particle "2026", and score as distinct.
 
-`checks.waive` in a config excuses named slides from a check; a look-alike pair is
-excused when both are named. It exists for a deck posted before the checks: 2026
-waives 11 slides that open blank and the two circle slides, which open identically.
-A new deck shouldn't need it.
+The 2026 deck fails two checks: 11 slides open blank (`frame0`), and blanks on one
+background look alike, as do the two circle slides, which open identically
+(`lookalike`). So `export` refuses it. To regenerate it, check out `df4cce2`: its
+config excused those slides by name, and there the regeneration matched the posted
+files. The excuse mechanism was removed after that, so no new deck can lean on it.
 
 ## Privacy
 
@@ -198,7 +198,7 @@ Done, one commit each, on `wrapped-refactor`:
    `decks/chamber-2026/`, which the plan didn't list; the posted files stayed put.
 4. **One export command** with the manifest, replacing `export-all`, `export-reel`
    and `export-slide`.
-5. **Checks**, the pre-commit privacy hook, and the waivers above.
+5. **Checks** and the pre-commit privacy hook.
 6. **Regenerate 2026.** The posted files weren't all made by the code: three had their
    last frame held by hand with ffmpeg, so `hold` went into the config first. Then
    `all` rebuilt all 42 files in 42 minutes, and `compare.mjs` against

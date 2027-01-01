@@ -135,8 +135,8 @@ async function exportAll() {
 
 async function check() {
     const { results, ok } = await runChecks(DIR, CFG);
-    const failed = results.filter(r => !r.ok && !r.waived).length, waived = results.filter(r => r.waived).length;
-    console.log(`check: ${failed} failed, ${waived} waived, ${results.length - failed - waived} passed`);
+    const failed = results.filter(r => !r.ok).length;
+    console.log(`check: ${failed} failed, ${results.length - failed} passed`);
     if (!ok) throw new Error(`${deck} fails ${failed} check(s); see above.`);
 }
 

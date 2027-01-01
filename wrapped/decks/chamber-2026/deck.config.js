@@ -47,15 +47,4 @@ globalThis.WRAPPED_CONFIG = {
     // Seconds a slide's own story and post files hold their last frame, so these
     // look-alike covers show different lengths in Instagram's picker.
     hold: { gaps: 1.2, viola: 1.7, 'haydn-circle': 0.7 },
-
-    // Posted before the checks existed. These slides open on their background
-    // alone, so frame 0 is blank, and blank frames on one background look alike;
-    // the two circles open identically. Waived only so the posted deck can be
-    // regenerated: a new deck's slides should say what they are at t = 0.
-    checks: {
-        waive: {
-            frame0: ['pieces', 'gaps', 'summer', 'clock', 'composers', 'seat', 'viola', 'house', 'new-people', 'long-tail', 'cycles'],
-            lookalike: ['pieces', 'gaps', 'summer', 'clock', 'seat', 'viola', 'house', 'new-people', 'long-tail', 'haydn-circle', 'boccherini-circle'],
-        },
-    },
 };
