@@ -1,6 +1,6 @@
 // What the headless tools share: finding a deck, and opening its page the way
 // every render so far was made (SwiftShader WebGL, one context per process).
-import { chromium } from 'playwright';
+import { chromium } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

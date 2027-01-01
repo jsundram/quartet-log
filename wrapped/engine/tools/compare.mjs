@@ -13,6 +13,7 @@ const [fresh, posted] = process.argv.slice(2);
 // ffmpeg prints PSNR on stderr; the last summary line is the whole file's.
 const stderrPsnr = (a, b, graph) => {
     const r = execFileSync('sh', ['-c', `ffmpeg -nostdin -i "$1" -i "$2" -lavfi "$3" -f null - 2>&1 | grep -o 'average:[0-9.a-z]* min:[0-9.a-z]*' | tail -1`, '_', a, b, graph], { encoding: 'utf8' }).trim();
+    if (!r) return {};
     const [avg, min] = r.replace(/average:|min:/g, '').split(' ');
     return { avg, min };
 };
@@ -34,8 +35,10 @@ for (const rel of readdirSync(fresh, { recursive: true }).map(String).filter(f =
     const date = [a, b].map(f => probe(f, ['-show_entries', 'format_tags=com.apple.quicktime.creationdate']) || 'none');
     const f0 = stderrPsnr(a, b, '[0:v]trim=end_frame=1[a];[1:v]trim=end_frame=1[b];[a][b]psnr').avg;
     const all = stderrPsnr(a, b, 'psnr');
+    // No PSNR means ffmpeg couldn't compare them (different sizes, say): that's a difference.
     const flags = [dur[0] !== dur[1] && `length ${dur[0]} vs ${dur[1]}`, audio[0] !== audio[1] && `audio ${audio[0]} vs ${audio[1]}`,
-        date[0] !== date[1] && `date ${date[0]} vs ${date[1]}`, f0 !== 'inf' && Number(f0) < 50 && `frame 0 PSNR ${f0}`].filter(Boolean);
+        date[0] !== date[1] && `date ${date[0]} vs ${date[1]}`, f0 !== 'inf' && !(Number(f0) >= 50) && `frame 0 PSNR ${f0 ?? 'not comparable'}`,
+        all.avg === undefined && 'not comparable'].filter(Boolean);
     if (flags.length) worse++;
     console.log(`${rel}: PSNR ${all.avg} (min ${all.min}), frame 0 ${f0}${flags.length ? '  ≠ ' + flags.join(', ') : ''}`);
 }

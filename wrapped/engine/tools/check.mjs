@@ -56,7 +56,8 @@ const IN_PAGE = async ({ shareSrc, threshold }) => {
         try { W.render(s, 0); } catch (e) { errors.push(`t=0: ${e.message}`); }
         R.begin = begin; R.end = end;
         const frame0 = grab(), thumb0 = small();
-        R.begin(rec.b); R.end(rec.e);
+        // A slide that threw before drawing has no background to replay; its error is reported above.
+        if (rec.b && rec.e) { R.begin(rec.b); R.end(rec.e); } else errors.push('no frame 0 to compare: render stopped before begin/end');
         const bg = grab();
         const buf = await Sound.render(s, W.ctx);
         let peak = 0;
