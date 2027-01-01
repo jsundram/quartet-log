@@ -24,7 +24,7 @@ stays one static page that opens from disk.
 ```
 wrapped/
   LEARNINGS.md  SPEC.md
-  README.md               the 2025 deck's notes; gitignored (see Decisions)
+  README.md               the 2025 deck's process notes
   engine/                 shared; tracked
     engine.js             renderer: WebGL, bloom, tone map, particles, boxes, sprites
     sound.js              synth: pluck, chime, swell, whoosh, room, offline render; quote registry
@@ -226,7 +226,6 @@ Ignored, with the reason:
 | `wrapped/**/output/`, `wrapped/**/previews/` | rendered media, 900 MB+, regeneratable |
 | `wrapped/music-log-2025-12-31.csv`, `stories-2026.md`, `summary.json`, `wrapped.py` | the 2025 deck's data and notes; contain names |
 | `wrapped/figma/`, `wrapped/figma.zip` | the 2025 Figma export, 383 MB with `node_modules` |
-| `wrapped/README.md` | the 2025 process notes; they link a ChatGPT share nobody has reviewed for names |
 
 The Boccherini quote (Op. 48 No. 5, bars 0–4, from the owner's own edition) is fine to
 publish.

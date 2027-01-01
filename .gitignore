@@ -12,8 +12,6 @@ wrapped/stories-2026.md
 wrapped/summary.json
 wrapped/wrapped.py
 wrapped/figma/
-# The 2025 process notes link a ChatGPT share nobody has reviewed for names.
-wrapped/README.md
 .playwright-mcp/
 md/*.html
 !md/_pandoc_template.html
