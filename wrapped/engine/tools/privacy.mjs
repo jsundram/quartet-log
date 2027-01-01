@@ -81,8 +81,9 @@ function privateDirs(dir) {
 async function main() {
     const root = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
     const { readNameTables, warnIfStub } = await import(pathToFileURL(join(root, 'scripts/lib/cli.mjs')).href);
-    const tables = await readNameTables();
-    warnIfStub(tables);
+    // A fresh clone has no src/aliases.js, so the import throws: no alias names, not a hit.
+    let tables = { aliases: {}, abbreviations: {} };
+    try { tables = await readNameTables(); warnIfStub(tables); } catch { /* scan with the decks' names alone */ }
     const names = [
         ...Object.keys(tables.aliases),
         ...Object.values(tables.aliases).flatMap(e => [e.upper, e.cello]).filter(Boolean),
@@ -99,7 +100,8 @@ async function main() {
         : git('ls-files', '--cached', '--others', '--exclude-standard', '--', 'wrapped').toString().split('\n').filter(Boolean);
     let bad = 0;
     for (const f of files) {
-        if (f.endsWith('.min.js')) continue;
+        // Skip vendored builds, and tracked files deleted in the working tree.
+        if (f.endsWith('.min.js') || (!staged && !existsSync(resolve(root, f)))) continue;
         const buf = staged ? git('show', `:${f}`) : readFileSync(resolve(root, f));
         if (buf.includes(0)) continue;
         for (const h of findNames(buf.toString('utf8'), pattern)) { console.log(`${f}:${h.line}: ${h.match}`); bad++; }
