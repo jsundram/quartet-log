@@ -44,4 +44,15 @@ globalThis.WRAPPED_CONFIG = {
 
     // Heights at 1080 wide.
     formats: { reel: 1920, stories: 1920, post: 1440 },
+
+    // Posted before the checks existed. These slides open on their background
+    // alone, so frame 0 is blank, and blank frames on one background look alike;
+    // the two circles open identically. Waived only so the posted deck can be
+    // regenerated: a new deck's slides should say what they are at t = 0.
+    checks: {
+        waive: {
+            frame0: ['pieces', 'gaps', 'summer', 'clock', 'composers', 'seat', 'viola', 'house', 'new-people', 'long-tail', 'cycles'],
+            lookalike: ['pieces', 'gaps', 'summer', 'clock', 'seat', 'viola', 'house', 'new-people', 'long-tail', 'haydn-circle', 'boccherini-circle'],
+        },
+    },
 };

@@ -1,6 +1,7 @@
 // @ts-check
-// node wrapped/engine/tools/privacy.mjs [file...]: fails if a real name appears in
-// a file git would track under wrapped/ (or in the files given).
+// node wrapped/engine/tools/privacy.mjs [--staged | file...]: fails if a real name
+// appears in a file git would track under wrapped/, in the staged copy of each
+// staged file under wrapped/ (the pre-commit hook), or in the files given.
 //
 // The names come from the alias tables and from each deck's private/ folder,
 // both gitignored. With neither present (CI, a fresh clone) there is nothing
@@ -91,12 +92,15 @@ async function main() {
     const pattern = namePattern(names);
     if (!pattern) { console.error('privacy: no names to scan against (no alias tables, no private/ data).'); process.exit(2); }
 
-    const files = process.argv.length > 2 ? process.argv.slice(2)
-        : execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '--', 'wrapped'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
+    const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'buffer', maxBuffer: 1 << 28 });
+    const staged = process.argv[2] === '--staged';
+    const files = staged ? git('diff', '--cached', '--name-only', '--diff-filter=ACMR', '--', 'wrapped').toString().split('\n').filter(Boolean)
+        : process.argv.length > 2 ? process.argv.slice(2)
+        : git('ls-files', '--cached', '--others', '--exclude-standard', '--', 'wrapped').toString().split('\n').filter(Boolean);
     let bad = 0;
     for (const f of files) {
         if (f.endsWith('.min.js')) continue;
-        const buf = readFileSync(resolve(root, f));
+        const buf = staged ? git('show', `:${f}`) : readFileSync(resolve(root, f));
         if (buf.includes(0)) continue;
         for (const h of findNames(buf.toString('utf8'), pattern)) { console.log(`${f}:${h.line}: ${h.match}`); bad++; }
     }

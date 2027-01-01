@@ -5,6 +5,7 @@
 //   export   the Reel, stories, post and Highlight cover → output/, finished for
 //            Instagram (AAC, capture dates), with output/manifest.json
 //            --only reel,stories,post,cover   --slides id,id   --out <dir>
+//   check    renders every slide headless and runs the checks in tools/check.mjs
 //   all      data (unless frozen), then export
 //
 // BASE_TIME=YYYY-MM-DDTHH:MM fixes the capture dates; the manifest records it.
@@ -15,6 +16,7 @@ import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { WRAPPED, deckDir, openDeck } from './tools/lib.mjs';
+import { runChecks } from './tools/check.mjs';
 
 const ROOT = resolve(WRAPPED, '..');
 const { positionals: [deck, command = 'all'], values: opt } = parseArgs({
@@ -123,13 +125,24 @@ async function exportAll() {
         };
     }
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 1) + '\n');
+    // Instagram wants AAC; the finish step is what guarantees it.
+    const notAac = done.filter(d => !d.rel.endsWith('.png') && manifest.files[d.rel].audio !== 'aac').map(d => d.rel);
+    if (notAac.length) throw new Error(`Not AAC after finishing: ${notAac.join(', ')}`);
     console.log(`export: ${done.length} files → ${relative(ROOT, out)}, manifest updated`);
+}
+
+async function check() {
+    const { results, ok } = await runChecks(DIR, CFG);
+    const failed = results.filter(r => !r.ok && !r.waived).length, waived = results.filter(r => r.waived).length;
+    console.log(`check: ${failed} failed, ${waived} waived, ${results.length - failed - waived} passed`);
+    if (!ok) throw new Error(`${deck} fails ${failed} check(s); see above.`);
 }
 
 const COMMANDS = {
     data,
-    export: exportAll,
-    all: async () => { if (CFG.frozen) console.log(`data: skipped, ${deck} is frozen`); else data(); await exportAll(); },
+    check,
+    export: async () => { await check(); await exportAll(); },
+    all: async () => { if (CFG.frozen) console.log(`data: skipped, ${deck} is frozen`); else data(); await check(); await exportAll(); },
 };
 if (!COMMANDS[command]) throw new Error(`Unknown command "${command}": ${Object.keys(COMMANDS).join(', ')}`);
 await COMMANDS[command]();

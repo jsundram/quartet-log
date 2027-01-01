@@ -33,12 +33,16 @@ tools are shared, in `../../engine/`.
 
 Run from the repo root.
 
+    npm run wrapped -- chamber-2026 check                      # the checks, at every format (~1 min)
     npm run wrapped -- chamber-2026 export                     # Reel, stories, post, cover → output/ (~40 min)
     npm run wrapped -- chamber-2026 export --only reel         # just the Reel (~14 min)
     npm run wrapped -- chamber-2026 export --slides viola      # viola's story and post files
     npm run wrapped -- chamber-2026 export --out /tmp/x --only post --slides title   # a test, away from output/
 
-`export` renders in headless Chrome, converts the audio to AAC, stamps Apple capture dates (first slide
+`check` renders every slide headless and runs the checks in `wrapped/engine/tools/check.mjs`: no page errors,
+a frame 0 that shows something, no two frame 0s alike, the Reel limit, audio peaks, the vendored fonts and the
+privacy scan. This deck waives the two frame-0 checks for the slides that open blank (`checks` in the config).
+`export` runs `check` first and refuses on a failure. It renders in headless Chrome, converts the audio to AAC, stamps Apple capture dates (first slide
 newest, `BASE_TIME=2026-12-31T20:00` to fix them), and records every file in `output/manifest.json`: the
 commit, hashes of `data.js` and the config, vendor files, toolchain and each file's settings. `data`
 would rebuild `private/data.js` from the sheet, but this deck is frozen and refuses.
