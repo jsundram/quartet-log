@@ -44,6 +44,9 @@ globalThis.WRAPPED_CONFIG = {
 
     // Heights at 1080 wide.
     formats: { reel: 1920, stories: 1920, post: 1440 },
+    // Seconds a slide's own story and post files hold their last frame, so these
+    // look-alike covers show different lengths in Instagram's picker.
+    hold: { gaps: 1.2, viola: 1.7, 'haydn-circle': 0.7 },
 
     // Posted before the checks existed. These slides open on their background
     // alone, so frame 0 is blank, and blank frames on one background look alike;

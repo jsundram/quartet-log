@@ -48,8 +48,8 @@ function jobs() {
     for (const id of ids) if (!CFG.order.includes(id)) throw new Error(`No slide "${id}" in ${deck}'s order.`);
     const all = [
         { kind: 'reel', dir: 'reel', file: `${y}-reel-1080x${F.reel}`, h: F.reel, slides: CFG.order, bitrate: 10e6 },
-        ...ids.map(id => ({ kind: 'stories', dir: 'stories', file: base(id, F.stories), h: F.stories, slides: [id], bitrate: 14e6 })),
-        ...ids.map(id => ({ kind: 'post', dir: 'post', file: base(id, F.post), h: F.post, slides: [id], bitrate: 14e6 })),
+        ...ids.map(id => ({ kind: 'stories', dir: 'stories', file: base(id, F.stories), h: F.stories, slides: [id], bitrate: 14e6, hold: CFG.hold?.[id] })),
+        ...ids.map(id => ({ kind: 'post', dir: 'post', file: base(id, F.post), h: F.post, slides: [id], bitrate: 14e6, hold: CFG.hold?.[id] })),
         { kind: 'cover', dir: '', file: `${y}-highlight-cover.png`, h: F.stories, slides: [CFG.order[0]] },
     ];
     // --slides reruns single-slide files; the Reel and the cover then come only by --only.
@@ -58,10 +58,10 @@ function jobs() {
 }
 
 // Streams a file the page made to disk, 8 MB at a time: a whole Reel won't fit one message.
-const PAGE_SAVE = async ({ ids, bitrate, png }) => {
+const PAGE_SAVE = async ({ ids, bitrate, png, hold }) => {
     const W = window.__wrapped, list = ids.map(id => Slides.list.find(s => s.id === id));
     W.state.busy = true; document.getElementById('sound').checked = true;
-    const r = png ? { blob: await W.pngBlob(list[0]), ext: 'png', audio: null } : await W.videoBlob(list, () => {}, bitrate);
+    const r = png ? { blob: await W.pngBlob(list[0]), ext: 'png', audio: null } : await W.videoBlob(list, () => {}, bitrate, hold ?? 0);
     const u = new Uint8Array(await r.blob.arrayBuffer());
     const toB64 = (a) => { let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode(...a.subarray(i, i + 0x8000)); return btoa(s); };
     for (let o = 0; o < u.length; o += 8 << 20) await window.__chunk(toB64(u.subarray(o, o + (8 << 20))), o === 0);
@@ -87,7 +87,7 @@ async function exportAll() {
         mkdirSync(join(out, j.dir), { recursive: true });
         const t0 = Date.now(), png = j.kind === 'cover';
         target = join(out, j.dir, png ? j.file : `${j.file}.part`);
-        const r = await page.evaluate(PAGE_SAVE, { ids: j.slides, bitrate: j.bitrate, png });
+        const r = await page.evaluate(PAGE_SAVE, { ids: j.slides, bitrate: j.bitrate, png, hold: j.hold });
         const rel = join(j.dir, png ? j.file : `${j.file}.${r.ext}`);
         if (!png) renameSync(target, join(out, rel));
         done.push({ j, rel, r });
@@ -116,7 +116,7 @@ async function exportAll() {
     for (const { j, rel, r } of done) {
         const f = join(out, rel), video = !rel.endsWith('.png');
         manifest.files[rel] = {
-            slides: j.slides, width: 1080, height: j.h, names: r.names, background: r.background, sound: video,
+            slides: j.slides, width: 1080, height: j.h, names: r.names, background: r.background, sound: video, ...(j.hold ? { hold: j.hold } : {}),
             ...(video ? {
                 duration: Number(probe(f, ['-show_entries', 'format=duration'])),
                 encodedAudio: r.audio, audio: probe(f, ['-select_streams', 'a', '-show_entries', 'stream=codec_name']),

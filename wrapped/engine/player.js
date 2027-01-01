@@ -126,8 +126,8 @@
     const pngBlob = (s) => Exporter.png(canvas, render, s);
 
     // The checkbox decides whether videos have sound; Exporter does the encoding.
-    const videoBlob = (slides, onProgress, bitrate = 14e6) =>
-        Exporter.video({ canvas, R, ctx, render, slides, onProgress, bitrate, sound: $('sound').checked });
+    const videoBlob = (slides, onProgress, bitrate = 14e6, hold = 0) =>
+        Exporter.video({ canvas, R, ctx, render, slides, onProgress, bitrate, hold, sound: $('sound').checked });
 
     function download(blob, name) {
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
@@ -208,7 +208,7 @@
             const L = Slides.list; let opus = false;
             for (let i = 0; i < L.length; i++) {
                 const s = L[i];
-                const { blob, ext, audio } = await videoBlob(s, (k) => { $('prog').value = of[0] + (i + k) / L.length * of[1]; status(`${label} ${i + 1}/${L.length}: ${s.name}… ${Math.round(k * 100)}%`); });
+                const { blob, ext, audio } = await videoBlob(s, (k) => { $('prog').value = of[0] + (i + k) / L.length * of[1]; status(`${label} ${i + 1}/${L.length}: ${s.name}… ${Math.round(k * 100)}%`); }, 14e6, CFG.hold?.[s.id]);
                 opus ||= audio === 'opus';
                 await save(blob, `${fileBase(s)}.${ext}`, sub);
             }
