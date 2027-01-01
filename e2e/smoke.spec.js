@@ -146,6 +146,50 @@ test.describe('on a phone', () => {
         expect(zoomed.height).toBeCloseTo(unzoomed.height, 0);
     });
 
+    test('a tapped calendar day keeps its tooltip when hover lands on a stat', async ({ page }) => {
+        // On a touchscreen laptop, hover goes back to the mouse cursor after
+        // a tap. A cursor over a stat replaced the day the tap had opened.
+        // The test above hit this only in years when scrolling to the day
+        // left a stat under its parked cursor.
+        await page.evaluate(() => { window.location.hash = '#calendar'; });
+        const stat = page.locator('.recent-stat').first();
+        await expect(stat).toBeVisible();
+        const cdp = await page.context().newCDPSession(page);
+        const tooltip = page.locator('#tooltip');
+        const tap = async (x, y) => {
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        };
+        const day = await page.evaluate(() => {
+            const rect = [...document.querySelectorAll('#calendar svg rect')]
+                .find(n => n.__data__?.value > 0);
+            rect.scrollIntoView({ block: 'center', inline: 'center' });
+            const b = rect.getBoundingClientRect();
+            return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+        });
+        await tap(day.x, day.y);
+        await expect(tooltip).toContainText(/Haydn|Mozart|Beethoven/);
+
+        await stat.scrollIntoViewIfNeeded();
+        const box = await stat.boundingBox();
+        const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        // Otherwise the open tooltip takes the hover, and the test proves nothing.
+        expect(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.recent-stat'), at)).toBe(true);
+        await page.mouse.move(at.x, at.y);
+        await expect(tooltip).toContainText(/Haydn|Mozart|Beethoven/);
+
+        // A tap on the stat still replaces it.
+        await tap(at.x, at.y);
+        await expect(tooltip).not.toContainText(/Haydn|Mozart|Beethoven/);
+        await expect(tooltip).toBeVisible();
+
+        // Closed, it no longer holds off hover.
+        await tooltip.locator('.tooltip-close').click();
+        await expect(tooltip).toBeHidden();
+        await page.mouse.move(at.x, at.y);
+        await expect(tooltip).toBeVisible();
+    });
+
     test('an open tooltip keeps its size and stays on screen when the zoom changes', async ({ page }) => {
         // Fitted to the zoom only when it opened, a tooltip opened zoomed in
         // shrank to an unreadable size, off to one side, once you zoomed out.
