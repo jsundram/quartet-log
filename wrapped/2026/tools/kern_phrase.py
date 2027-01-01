@@ -1,4 +1,6 @@
-# Bars 0..4 of movement I, all four parts, as [part, start, length, Hz] in quarters.
+# python3 kern_phrase.py <score.krn> <last bar>: bars 0 to <last bar>, all four parts, as the
+# notes of a quotes/ file: [part, start, length, Hz] in quarters, length 0 for a grace note.
+# Check the result against the score note by note; ties and graces are the usual slips.
 import re, sys, json
 path = sys.argv[1]; last_bar = int(sys.argv[2])
 lines = open(path).read().split('\n')
@@ -26,7 +28,7 @@ for l in lines[start:]:
             pm = re.search(r'([a-gA-G]+[#\-n]*)', tok.split(m.group(0), 1)[1]); graces[c].append(hz(pm.group(1))); continue
         if 'r' in tok: t[c] += dur; continue
         pm = re.search(r'([a-gA-G]+[#\-n]*)', tok[m.end():]); f0 = hz(pm.group(1))
-        for g in graces[c]: notes.append([part, round(t[c], 4), 'grace', g])
+        for g in graces[c]: notes.append([part, round(t[c], 4), 0, g])
         graces[c] = []
         if ']' in tok or '_' in tok:
             k = open_tie.pop(c); k[2] = round(k[2] + dur, 4)

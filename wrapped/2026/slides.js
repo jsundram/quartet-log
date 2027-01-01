@@ -8,6 +8,7 @@
 
 const Slides = (() => {
     const { M } = Engine;
+    const CFG = globalThis.WRAPPED_CONFIG;
     const C = {
         ink: '#1A0F2E', purple: '#2A1A47', pink: '#FF6B9D', gold: '#FFD166', cream: '#F5F1E8',
         cyan: '#4CC9F0', violet: '#B388FF', coral: '#FF8C42', mute: '#8F86A8',
@@ -18,7 +19,7 @@ const Slides = (() => {
     // New to the log and returning: the same two on every slide, kept off
     // the part colours so pink only ever means 1st violin.
     const NEW = C.cream, OLD = C.violet;
-    const BRAND = 'CHAMBER MUSIC WRAPPED';
+    const BRAND = CFG.brand.toUpperCase();
     const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; // privacy-scan: ok
     const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     const ACCENTS = { Dvorak: 'Dvořák', Faure: 'Fauré', Bartok: 'Bartók', Janacek: 'Janáček', Dohnanyi: 'Dohnányi', Myslivecek: 'Mysliveček' };
@@ -140,7 +141,7 @@ const Slides = (() => {
         b.push(x, y, z, size, col[0], col[1], col[2], k, shape, arc, core, xs);
     }
 
-    // Background candidates, picked with ?bg= while choosing; silk is the original.
+    // Background candidates; ?bg= overrides the config while choosing. Silk is the original.
     const BGS = {
         silk: {
             deep: { c0: [0.03, 0.015, 0.07], c1: [0.13, 0.05, 0.24], c2: [0.55, 0.12, 0.32] },
@@ -165,7 +166,7 @@ const Slides = (() => {
         },
     };
     const SHAPE = { silk: {}, aurora: { warp: 0.3, scale: 0.6, sheen: 0, glow: 1.8 }, bright: { warp: 0.3, scale: 0.6, sheen: 0, glow: 2.2 } };
-    const STYLE = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('bg')) || 'bright';
+    const STYLE = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('bg')) || CFG.background;
     const BG = Object.fromEntries(Object.entries(BGS[STYLE] ?? BGS.silk).map(([k, v]) => [k, { ...v, ...SHAPE[STYLE] }]));
     // Each part of the year has its own background, so a swipe into the next
     // part reads as a new chapter.
@@ -240,7 +241,7 @@ const Slides = (() => {
                 }
             }
             R.draw(this.strings, R.camera2D());
-            chrome(g, ctx, t + 1, 'MY YEAR IN CHAMBER MUSIC');
+            chrome(g, ctx, t + 1, CFG.title.toUpperCase());
             const T0 = ctx.D.totals;
             T(g, `${fmt(T0.pieces)} pieces · ${T0.days} days · ${T0.people} musicians`, 540, cb + 1180,
                 { size: 34, weight: 500, font: 'Inter', ...enter(t, 2.6), alpha: 0.8 * M.seg(t, 2.6, 3.2) });
@@ -767,7 +768,9 @@ const Slides = (() => {
     });
 
     // ─ A network grown day by day, from whichever pieces o.pieces picks.
+    // The config's copy for a slide replaces its defaults.
     function networkSlide(o) {
+        o = { ...o, ...CFG.copy?.[o.id] };
         return {
             id: o.id, name: o.name, dur: o.dur, still: o.dur - 0.4,
             init(ctx) {
@@ -870,12 +873,12 @@ const Slides = (() => {
     list.push(networkSlide({
         id: 'haydn-circle', name: 'Haydn circle', dur: 11, kicker: 'MY HAYDN CIRCLE', bg: ACT.feats, dist: 9.6, edge: 1.5, grow: 0.007, edgeColor: C.cyan,
         pieces: (D) => byComposer(D, 'Haydn'),
-        unit: (D) => `musicians on ${daysOf(byComposer(D, 'Haydn'))} days of Haydn`, coda: 'Danke.',
+        unit: (D) => `musicians on ${daysOf(byComposer(D, 'Haydn'))} days of Haydn`,
     }));
     list.push(networkSlide({
-        id: 'boccherini-circle', name: 'Boccherini circle', dur: 11, kicker: 'SPREADING THE LOVE OF BOCCHERINI', bg: ACT.feats, dist: 9.6, edge: 2.5, grow: 0.009, edgeColor: C.gold,
+        id: 'boccherini-circle', name: 'Boccherini circle', dur: 11, kicker: 'MY BOCCHERINI CIRCLE', bg: ACT.feats, dist: 9.6, edge: 2.5, grow: 0.009, edgeColor: C.gold,
         pieces: (D) => byComposer(D, 'Boccherini'),
-        unit: (D) => `musicians I shared Boccherini with, on ${D.boccherini.sessions} days`, coda: 'Grazie.',
+        unit: (D) => `musicians I shared Boccherini with, on ${D.boccherini.sessions} days`,
     }));
 
     // Force layout in 3D, run once: everyone tied to you (at the origin) by
@@ -964,13 +967,11 @@ const Slides = (() => {
         },
     });
 
-    // Workshop repertoire and a piece prepared for a performance top the play counts
-    // without being what "most played" means here: coming back to it by choice.
-    const NOT_MOST_PLAYED = new Set(['Grieg', 'Dvorak', 'Bruch', 'Tchaikovsky', 'Faure', 'Brahms', 'Haydn 50#6']);
+    const NOT_MOST_PLAYED = new Set(CFG.exclude?.mostPlayed);
 
     // ─ Complete cycles: a ring per composer tab and seat, filled to the share played.
     // The tabs are quartetroulette.com's lists; where one is a selection, the footnote says so.
-    const CYCLE_NOTE = { Dvorak: 'Dvořák: Nos. 8–14, the standard set · quartetroulette.com/dvorak' };
+    const CYCLE_NOTE = CFG.notes?.cycles ?? {};
     list.push({
         id: 'cycles', name: 'Complete cycles', dur: 9, still: 8.6,
         init(ctx) {
@@ -1045,6 +1046,7 @@ const Slides = (() => {
         },
         render(t, ctx) {
             const { R, cb, D } = ctx, g = R.g, T0 = D.totals;
+            const haydn = D.cycles.find(c => c.c === 'Haydn'), haydnCycles = ['V1', 'V2', 'VA'].filter(s => haydn[s] === haydn.n).length;
             begin(ctx, t, ACT.year, 1.0);
             R.drawParticles(ctx.cache.title, R.camera2D(540, cb + 690), {
                 k: 1 - M.seg(t, 0.2, 3.5), time: t + 20, size: 3.0, turb: 300,
@@ -1054,7 +1056,7 @@ const Slides = (() => {
                 [fmt(T0.pieces), 'pieces'], [String(T0.days), 'days'],
                 [String(T0.composers), 'composers'], [String(T0.people), 'musicians'],
                 [String(T0.newPeople), 'new faces'], [String(T0.works), 'works'],
-                ['3', 'Haydn cycles'], [String(D.boccherini.titles.length), 'Boccherini quartets'],
+                [String(haydnCycles), 'Haydn cycles'], [String(D.boccherini.titles.length), 'Boccherini quartets'],
             ];
             this.s.reset();
             const w = 430, h = 168, gx = 40, gy = 26, x0 = 540 - w - gx / 2, y0 = cb + 290;
@@ -1210,7 +1212,7 @@ const Slides = (() => {
             const beads = seats.flatMap(s => H.seats[s].days.map((d, i) => d === null ? null : { kind: 'pluck', t: at(d), c: reg[s][i % 3], g: 0.035, pan: pan[s], lane: s }).filter(Boolean));
             const done = seats.map(s => H.seats[s].done).filter(d => d !== null).sort((a, b) => a - b);
             const rings = done.slice(0, -1).map((d, i) => ({ kind: 'chime', t: at(d), c: 3 + i, g: 0.07, dur: 2 }));
-            return [...Sound.howDoYouDo(0.35), ...Sound.thin(beads, 0.14), ...rings, ...(done.length ? Sound.howDoYouDo(at(done.at(-1))) : [])];
+            return [...Sound.quote(ctx.quotes.haydn, 0.35), ...Sound.thin(beads, 0.14), ...rings, ...(done.length ? Sound.quote(ctx.quotes.haydn, at(done.at(-1))) : [])];
         },
         render(t, ctx) {
             const { R, cb, D } = ctx, g = R.g, H = D.haydn, n = H.n;
@@ -1279,7 +1281,7 @@ const Slides = (() => {
             });
         },
         // The slide plays under the opening of Op. 48 No. 5, from the Paris manuscripts.
-        sound() { return Sound.op48no5(0.3); },
+        sound(ctx) { return Sound.quote(ctx.quotes.boccherini, 0.3); },
         render(t, ctx) {
             const { R, cb, D } = ctx, g = R.g, B = D.boccherini;
             begin(ctx, t, ACT.feats, 0.6);
@@ -1639,19 +1641,17 @@ const Slides = (() => {
         return out;
     }
 
-    // Story order; slides are defined above in whatever order reads best in code.
-    // Pieces per day and Biggest day are still defined above but left out, and
-    // Top composers now plays as the second half of Composers.
-    const ORDER = ['title', 'pieces', 'days', 'gaps', 'summer', 'clock', 'composers', 'works', 'seat', 'viola', 'house',
-        'network', 'new-people', 'long-tail', 'cycles', 'haydn', 'haydn-circle', 'boccherini', 'boccherini-circle', 'outro'];
-    const deck = ORDER.map(id => list.find(sl => sl.id === id));
-    // The opening run of counts plays faster, so the music arrives sooner, and a
-    // few later slides are trimmed so the whole deck fits a 3-minute Reel. Every
-    // timing inside a paced slide scales together; sound reads .pace too. The
-    // Haydn and Boccherini slides aren't paced: their quotes would be rushed.
-    const PACE = { pieces: 7.5, days: 8, gaps: 7.5, summer: 8, clock: 7, network: 10.5, 'haydn-circle': 10, 'boccherini-circle': 10, 'long-tail': 9 };
+    // Slides are defined above in whatever order reads best in code; the config
+    // says which play, in what order.
+    const deck = CFG.order.map(id => {
+        const sl = list.find(s => s.id === id);
+        if (!sl) throw new Error(`deck.config.js: no slide "${id}"`);
+        return sl;
+    });
+    // A paced slide plays to a shorter length: every timing inside it scales
+    // together, and sound reads .pace too.
     for (const sl of deck) {
-        const dur = PACE[sl.id];
+        const dur = CFG.pace?.[sl.id];
         if (!dur || sl.pace) continue;
         const k = sl.dur / dur, render = sl.render;
         sl.pace = k; sl.dur = dur; sl.still = sl.still / k;

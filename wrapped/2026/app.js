@@ -3,9 +3,21 @@
 
 (async () => {
     const $ = (id) => document.getElementById(id);
-    const D = window.WRAPPED;
+    const D = window.WRAPPED, CFG = globalThis.WRAPPED_CONFIG;
     if (!D) { document.body.innerHTML = '<p class="err">No private/data.js — run: node wrapped/2026/build_data.mjs</p>'; return; }
+    document.title = `${CFG.brand} ${D.year}`;
+    $('deckTitle').textContent = document.title;
     $('through').textContent = `Data through ${D.through}`;
+
+    // Each quote is a classic script too, named in the config, so a deck brings its own music.
+    const load = (src) => new Promise((ok, fail) => {
+        const el = document.createElement('script');
+        el.src = src; el.onload = ok; el.onerror = () => fail(new Error(`Couldn't load ${src}`));
+        document.head.append(el);
+    });
+    try { await Promise.all(Object.values(CFG.quotes ?? {}).map(q => load(`quotes/${q}.js`))); }
+    catch (e) { document.body.innerHTML = `<p class="err">${e.message}</p>`; throw e; }
+    const quotes = Object.fromEntries(Object.entries(CFG.quotes ?? {}).map(([role, q]) => [role, Sound.quotes[q]]));
 
     // Canvas text needs the faces loaded before the first sample of "2026".
     const fonts = ['800 100px Manrope', '700 100px Manrope', '400 20px Inter', '500 20px Inter', '600 20px Inter', '700 20px Inter'];
@@ -20,7 +32,7 @@
     const state = {
         i: Math.max(0, Slides.list.findIndex(s => s.id === params.get('slide'))),
         t: Number(params.get('t') ?? 0), playing: !params.has('t'),
-        names: params.get('names') ?? 'initials', busy: false,
+        names: params.get('names') ?? CFG.names, busy: false,
     };
 
     // People are shown by first name unless two of the ones on screen share it;
@@ -46,15 +58,16 @@
     }
 
     // Initials are drawn as monogram badges rather than as text.
-    const ctx = { R, D, cache: {}, seed: 3.7, cb: 0, name: nameFor, get initials() { return state.names === 'initials'; } };
+    const ctx = { R, D, quotes, cache: {}, seed: 3.7, cb: 0, name: nameFor, get initials() { return state.names === 'initials'; } };
     function setFormat(h) {
         R.resize(1080, h);
         ctx.cb = (h - 1350) / 2;
         $('stage').style.setProperty('--ar', `1080 / ${h}`);
     }
-    setFormat(Number(params.get('h') ?? 1920));
+    setFormat(Number(params.get('h') ?? CFG.formats.reel));
     $('format').value = String(R.H);
     $('names').value = state.names;
+    $('postSize').value = String(CFG.formats.post);
     for (const s of Slides.list) s.init(ctx);
 
     // ---- UI ----
@@ -242,15 +255,16 @@
     });
 
     // ---- Instagram ----
-    // Reel: the whole deck as one 9:16 video, which Instagram caps at 3 minutes.
-    // Stories: one 9:16 video per slide. Post: one video per slide for a carousel,
+    // Reel: the whole deck as one video, which Instagram caps at 3 minutes.
+    // Stories: one video per slide. Post: one video per slide for a carousel,
     // at the chosen feed size. Each uses the Sound and names settings.
-    const REEL_MAX = 180, deckLength = Slides.list.reduce((a, s) => a + s.dur, 0);
+    const REEL_MAX = CFG.reelLimit, deckLength = Slides.list.reduce((a, s) => a + s.dur, 0);
     const clockText = (sec) => `${Math.floor(sec / 60)}:${(sec % 60).toFixed(1).padStart(4, '0')}`;
-    $('reelLen').textContent = `${clockText(deckLength)}` + (deckLength > REEL_MAX ? ' — over the 3:00 Reel limit' : ' · under the 3:00 limit');
+    const limit = `${Math.floor(REEL_MAX / 60)}:${String(REEL_MAX % 60).padStart(2, '0')}`;
+    $('reelLen').textContent = `${clockText(deckLength)}` + (deckLength > REEL_MAX ? ` — over the ${limit} Reel limit` : ` · under the ${limit} limit`);
 
     async function makeReel(save, sub, of = [0, 1]) {
-        return atSize(1920, async () => {
+        return atSize(CFG.formats.reel, async () => {
             const name = `${D.year}-reel-${R.W}x${R.H}`;
             // Instagram recompresses anyway; a lower rate keeps a 3-minute file in memory.
             const { blob, ext, audio } = await videoBlob(Slides.list, (k, s) => { $('prog').value = of[0] + k * of[1]; status(`Reel: ${s.name}… ${Math.round(k * 100)}%`); }, 10e6);
@@ -274,7 +288,7 @@
     $('reel').onclick = () => run(async () => status('Saved ' + await makeReel(saver(null))));
     $('stories').onclick = () => run(async () => {
         const dir = await pickFolder(); if (dir === undefined) return;
-        status('Saved ' + await makeEach(1920, 'Story', saver(dir)));
+        status('Saved ' + await makeEach(CFG.formats.stories, 'Story', saver(dir)));
     });
     $('post').onclick = () => run(async () => {
         const dir = await pickFolder(); if (dir === undefined) return;
@@ -286,9 +300,9 @@
         const dir = await pickFolder(); if (dir === undefined) return;
         const save = saver(dir), done = [];
         done.push(await makeReel(save, 'reel', [0, 1 / 3]));
-        done.push(await makeEach(1920, 'Story', save, 'stories', [1 / 3, 1 / 3]));
+        done.push(await makeEach(CFG.formats.stories, 'Story', save, 'stories', [1 / 3, 1 / 3]));
         done.push(await makeEach(postSize(), 'Post', save, 'post', [2 / 3, 1 / 3]));
-        await atSize(1920, async () => save(await pngBlob(Slides.list[0]), `${D.year}-highlight-cover.png`));
+        await atSize(CFG.formats.stories, async () => save(await pngBlob(Slides.list[0]), `${D.year}-highlight-cover.png`));
         status('Saved ' + done.join(' · ') + ' · Highlight cover');
     });
 

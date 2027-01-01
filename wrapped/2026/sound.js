@@ -143,78 +143,6 @@ const Sound = (() => {
         return p;
     }
 
-    // Haydn Op. 33 No. 5 opens, and ends, with this two-bar bow of a cadence,
-    // as written for all four parts (Vivace assai, 2/4, pp; quarter ≈ 132).
-    // [part, start and length in quarters, Hz]
-    const HOW_DO_YOU_DO = [
-        ['vn1', 0, 1.5, 293.66], ['vn1', 1.5, 0.25, 329.63], ['vn1', 1.75, 0.25, 369.99], ['vn1', 2, 1, 392.0],
-        ['vn2', 0, 1, 369.99], ['vn2', 0, 1, 220.0], ['vn2', 2, 1, 392.0], ['vn2', 2, 1, 246.94],
-        ['va', 0, 1, 261.63], ['va', 2, 1, 246.94],
-        ['vc', 0, 1, 146.83], ['vc', 2, 1, 98.0],
-    ];
-    // Boccherini Op. 48 No. 5 (G. 230), I. Larghetto, 6/8, pp dolcissimo: the
-    // pickup and first four bars, all four parts, taken from the edition made
-    // from the Paris manuscript parts (F-Po RES 507). A length of 0 is a grace note.
-    const OP48_5 = [
-        ['vn1', 0.0, 0.375, 392.0],
-        ['vn1', 0.375, 0.125, 493.88],
-        ['vc', 0.5, 2.0, 98.0],
-        ['va', 0.5, 2.0, 196.0],
-        ['vn2', 0.5, 2.0, 246.94],
-        ['vn1', 0.5, 1.0, 587.33],
-        ['vn1', 1.5, 0.5, 587.33],
-        ['vn1', 2.0, 0.5, 587.33],
-        ['vn1', 2.5, 0, 739.99],
-        ['vn1', 2.5, 0.5, 659.26],
-        ['vn1', 3.0, 0, 587.33],
-        ['vn1', 3.0, 0.5, 523.25],
-        ['vc', 3.5, 2.0, 98.0],
-        ['va', 3.5, 2.0, 196.0],
-        ['vn2', 3.5, 1.5, 293.66],
-        ['vn1', 3.5, 0, 523.25],
-        ['vn1', 3.5, 1.0, 493.88],
-        ['vn1', 4.5, 0.5, 493.88],
-        ['vn2', 5.0, 0.5, 293.66],
-        ['vn1', 5.0, 0.5, 493.88],
-        ['vn2', 5.5, 0.5, 329.63],
-        ['vn1', 5.5, 0, 587.33],
-        ['vn1', 5.5, 0.5, 523.25],
-        ['vn2', 6.0, 0.5, 261.63],
-        ['vn1', 6.0, 0, 493.88],
-        ['vn1', 6.0, 0.5, 440.0],
-        ['vc', 6.5, 0.5, 123.47],
-        ['va', 6.5, 0.5, 293.66],
-        ['vn2', 6.5, 0.5, 246.94],
-        ['vn1', 6.5, 0.5, 392.0],
-        ['vc', 7.0, 0.5, 130.81],
-        ['va', 7.0, 1.0, 329.63],
-        ['vn2', 7.0, 0.5, 246.94],
-        ['vn1', 7.0, 0.5, 392.0],
-        ['vc', 7.5, 0.5, 138.59],
-        ['vn2', 7.5, 0.5, 246.94],
-        ['vn1', 7.5, 0.5, 392.0],
-        ['vc', 8.0, 0.5, 146.83],
-        ['va', 8.0, 0.5, 293.66],
-        ['vn2', 8.0, 0.5, 246.94],
-        ['vn1', 8.0, 1.0, 392.0],
-        ['vc', 8.5, 0.5, 73.42],
-        ['va', 8.5, 0.5, 293.66],
-        ['vn2', 8.5, 0.5, 220.0],
-        ['vc', 9.0, 0.5, 146.83],
-        ['va', 9.0, 0.5, 293.66],
-        ['vn2', 9.0, 0.5, 261.63],
-        ['vn1', 9.0, 0.5, 440.0],
-        ['vc', 9.5, 1.5, 98.0],
-        ['va', 9.5, 0.5, 293.66],
-        ['vn2', 9.5, 1.5, 261.63],
-        ['vn1', 9.5, 1.5, 440.0],
-        ['va', 10.0, 0.5, 293.66],
-        ['va', 10.5, 0.5, 293.66],
-        ['vc', 11.0, 1.0, 98.0],
-        ['va', 11.0, 1.0, 293.66],
-        ['vn2', 11.0, 0.5, 246.94],
-        ['vn1', 11.0, 0.5, 493.88]
-    ];
     // Pizzicato, as a quartet would play it: the tune on top, the others under
     // it, each note a hair early or late and a touch louder or softer, so it
     // sounds played rather than sequenced. A grace note is a quick soft flick
@@ -229,10 +157,11 @@ const Sound = (() => {
                 : { kind: 'pluck', t: t + at * q - 0.07, f, g: g * soft * 0.45, pan };
         });
     }
-    // Haydn's joke is opening with a goodbye, so it should sound like an aside.
-    const howDoYouDo = (t) => pizz(HOW_DO_YOU_DO, t, 60 / 132);
-    // Larghetto: an eighth about 0.36 s, so the phrase fills its slide.
-    const op48no5 = (t) => pizz(OP48_5, t, 0.72, 0.85);
+    // Quotes from real scores, each in its own file under the deck's quotes/:
+    // { beat: seconds per quarter, soft: gain (default 1), notes }, where a
+    // note of length 0 is a grace note.
+    const quotes = {};
+    const quote = (q, t) => pizz(q.notes, t, q.beat, q.soft ?? 1);
 
-    return { render, thin, howDoYouDo, op48no5, SR };
+    return { render, thin, quote, quotes, SR };
 })();

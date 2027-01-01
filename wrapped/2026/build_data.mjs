@@ -15,7 +15,8 @@ import { peopleKeysFor, computeAggregateStats, longestRunInfo, wholeTitle } from
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const csvPath = process.argv[2] ?? resolve(HERE, '../../archive/data-raw.csv');
-const YEAR = Number(process.argv[3] ?? 2026);
+await import('./deck.config.js');
+const YEAR = Number(process.argv[3] ?? globalThis.WRAPPED_CONFIG.year);
 const PRIVATE = resolve(HERE, 'private');
 const outPath = process.argv[4] ?? resolve(PRIVATE, 'data.js');
 

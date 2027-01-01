@@ -72,6 +72,7 @@ export default [
         rules: { "no-unused-vars": ["error", { vars: "local" }] },
     },
     { files: ["wrapped/**/slides.js"], languageOptions: { globals: { Engine: "readonly", Sound: "readonly" } } },
+    { files: ["wrapped/**/quotes/*.js"], languageOptions: { globals: { Sound: "readonly" } } },
     { files: ["wrapped/**/app.js"], languageOptions: { globals: { Engine: "readonly", Slides: "readonly", Sound: "readonly" } } },
     {
         // The wrapped tools: Node, but their page.evaluate callbacks run in the deck.

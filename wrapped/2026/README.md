@@ -21,9 +21,10 @@ A Haydn cycle counts the first time each quartet was played from that seat this 
 `private/` holds real names and is gitignored: `data.js`, `house.json`, and `data-raw.csv`, the sheet
 `data.js` was built from. Before committing, run `node wrapped/2026/tools/privacy.mjs`.
 
-Files: `engine.js` (renderer, bloom, tone map), `slides.js` (the slides), `sound.js` (synth and the two
-quotes), `app.js` (player and export), `vendor/` (Mediabunny 1.66.5 for the MP4 container, MPL-2.0; Inter
-and Manrope as base64 FontFace, OFL).
+Files: `deck.config.js` (this deck's choices: order, pacing, copy, exclusions, quotes, formats), `engine.js`
+(renderer, bloom, tone map), `slides.js` (the slides), `sound.js` (synth), `quotes/` (the Haydn and Boccherini
+quotes), `app.js` (player and export), `vendor/` (Mediabunny 1.66.5 for the MP4 container, MPL-2.0; Inter and
+Manrope as base64 FontFace, OFL).
 
 **Don't rebuild `data.js` to regenerate what was posted.** It is the frozen input; the sheet keeps changing.
 `private/data-raw.csv` rebuilds it byte for byte, in the America/New_York time zone.
@@ -39,7 +40,7 @@ Run from the repo root; each script's first line gives its arguments.
     wrapped/2026/tools/finish.sh out/*.mp4                      # Opus → AAC, Apple capture dates
     node wrapped/2026/tools/shoot.mjs out/ 1920 days 4          # a PNG of a slide at t = 4 s
     node wrapped/2026/tools/audio.mjs out/                      # every slide's sound as WAV, with peaks
-    python3 wrapped/2026/tools/kern_phrase.py score.krn 4       # a kern score's first bars → quote notes
+    python3 wrapped/2026/tools/kern_phrase.py score.krn 4       # a kern score's first bars → a quotes/ file's notes
 
 ## What's in `output/` vs what was posted
 

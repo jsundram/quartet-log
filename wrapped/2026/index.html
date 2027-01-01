@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chamber Music Wrapped 2026</title>
+<title>Wrapped</title>
 <style>
   :root { --bg: #0E0818; --panel: #1A0F2E; --line: #3A2A5A; --text: #F5F1E8; --dim: #A79FBF; --accent: #FF6B9D; --gold: #FFD166; }
   * { box-sizing: border-box; }
@@ -48,7 +48,7 @@
     <div class="tap r" id="next" title="Next slide"></div>
   </div>
   <aside>
-    <h1>Chamber Music Wrapped 2026<small id="through"></small></h1>
+    <h1><span id="deckTitle"></span><small id="through"></small></h1>
     <div class="card">
       <h2>Slides</h2>
       <ol id="list"></ol>
@@ -95,6 +95,7 @@
 </main>
 <script src="vendor/fonts.js"></script>
 <script src="private/data.js"></script>
+<script src="deck.config.js"></script>
 <script src="vendor/mediabunny-1.66.5.min.js"></script>
 <script src="engine.js"></script>
 <script src="slides.js"></script>
